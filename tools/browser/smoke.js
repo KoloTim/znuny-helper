@@ -33,6 +33,7 @@ const { startChrome, loadExtension, REPO_ROOT } = require("./launch.js");
 const { CdpConnection, CdpPage } = require("./cdp.js");
 const { ladeIndex, bedieneAusFixtures } = require("./fixtures.js");
 const { starteAufzeichnung, schreibePlayer } = require("./screencast.js");
+const { setzeEinstellungen } = require("./settings.js");
 
 const AUSGABE = path.join(__dirname, "output");
 
@@ -147,6 +148,11 @@ async function pruefeSeite(connection, seite, optionen, nummer, gesamt) {
 
   let aufzeichnung = null;
   try {
+    // Definierter Ausgangszustand je Seite: ohne Angabe gelten die
+    // Standardwerte. Sonst wuerde eine Seite die Einstellungen der vorherigen
+    // erben (seit 1.8.6 sind die Ticket-Kategorien standardmaessig aus).
+    await setzeEinstellungen(connection, optionen.extensionId, seite.einstellungen || {});
+
     if (optionen.aufzeichnen) {
       aufzeichnung = await starteAufzeichnung(
         connection,
@@ -278,6 +284,7 @@ async function main() {
 
   try {
     const id = await loadExtension(connection, path.join(REPO_ROOT, "znuny-helper-extension"));
+    optionen.extensionId = id;
     console.log(`Chrome ${chrome.version["Browser"]} - Erweiterung ${id}`);
     console.log(
       optionen.headful

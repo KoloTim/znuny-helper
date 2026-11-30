@@ -24,7 +24,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 ===== Technische Grundlage =====
 
-**Aktuelle Version:** 1.8.5 (Stand: 30.11.2026)
+**Aktuelle Version:** 1.8.6 (Stand: 30.11.2026)
 
 **Typ:** Browser-Erweiterung / WebExtension (Manifest V3)
 
@@ -96,7 +96,7 @@ Nach der Installation erscheint in der Browserleiste das Addon-Symbol **Znuny He
 
 Die Einstellungen werden im Browser gespeichert. Änderungen im Popup gelten direkt nach dem Speichern bzw. nach erneutem Laden der betroffenen Znuny-Seite.
 
-Bis auf **EB Helper**, **Suchergebnisse im neuen Tab**, **Ton bei neuem Ticket** und **Schnellantwort** sind nach der Installation alle Funktionen standardmäßig aktiv. Diese Funktionen ändern das gewohnte Verhalten deutlich genug, dass sie erst bewusst im Popup eingeschaltet werden müssen.
+Bis auf **EB Helper**, **Suchergebnisse im neuen Tab**, **Ton bei neuem Ticket** und **Ticket-Kategorien** sind nach der Installation alle Funktionen standardmäßig aktiv. Diese Funktionen ändern das gewohnte Verhalten deutlich genug, dass sie erst bewusst im Popup eingeschaltet werden müssen. Die **Schnellantwort** ist seit 1.8.6 dagegen von Anfang an eingeschaltet; wer sie nicht möchte, schaltet sie im Popup unter **Antworten und Warten** ab.
 
 ===== Funktionen im Überblick =====
 
@@ -198,7 +198,7 @@ Das Fenster lässt sich am Kopfbereich mit der Maus verschieben und an allen Rä
 
 Nach dem Absenden schließt sich das Fenster automatisch und das Ticket wird aktualisiert, damit die Änderung sofort sichtbar ist. Über den Knopf **Schließen** oben rechts im Fenster lässt sich das jederzeit verwerfen, ohne etwas zu übermitteln.
 
-<note important>Die Funktion ist standardmäßig deaktiviert, weil sie das gewohnte Verhalten grundlegend ändert. Sie betrifft "Antworten", "Allen antworten", "Weiterleiten", "Besitzer", "Priorisierung", "Notiz", "Schließen", "Verknüpfen" und "Zusammenfassen"; Umleiten und andere Aktionen öffnen weiterhin wie bisher. Die zugrunde liegenden Znuny-Aktionsnamen für Schließen/Verknüpfen/Zusammenfassen sind unsere beste Einschätzung der Standard-Bezeichnungen – trifft eine davon an dieser Installation nicht zu, öffnet der jeweilige Link einfach weiterhin wie gewohnt.</note>
+<note important>Die Funktion ist seit 1.8.6 standardmäßig aktiv, weil sie das gewohnte Verhalten spürbar vereinfacht – abzuschalten im Popup unter **Antworten und Warten**. Sie betrifft "Antworten", "Allen antworten", "Weiterleiten", "Besitzer", "Priorisierung", "Notiz", "Schließen", "Verknüpfen" und "Zusammenfassen"; Umleiten und andere Aktionen öffnen weiterhin wie bisher. Die zugrunde liegenden Znuny-Aktionsnamen für Schließen/Verknüpfen/Zusammenfassen sind unsere beste Einschätzung der Standard-Bezeichnungen – trifft eine davon an dieser Installation nicht zu, öffnet der jeweilige Link einfach weiterhin wie gewohnt.</note>
 
 ===== Suchergebnisse im neuen Tab =====
 

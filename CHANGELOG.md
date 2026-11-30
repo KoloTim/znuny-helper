@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.8.6] – 2026-11-30
+
+### Changed
+- **Schnellantwort ist jetzt standardmäßig aktiv.** Antworten, Weiterleiten, Besitzer, Priorisierung, Notiz, Schließen, Verknüpfen und Zusammenfassen öffnen damit ab der Installation als Fenster über dem Ticket statt in einem neuen Tab. Abschalten im Popup unter **Antworten und Warten**.
+- **Ticket-Kategorien sind jetzt standardmäßig aus.** Die Kategorie-Spalte, die automatische Erkennung und die lokalen Notizen erscheinen erst, wenn die Funktion im Popup unter **Ticketlisten** eingeschaltet wird. Bereits gesetzte Kategorien bleiben im Speicher erhalten und sind nach dem Einschalten sofort wieder da – es wird nichts gelöscht.
+
+### Fixed
+- **Dark-Reader-Palette war zu hell.** Die Farben der Weihnachtsdeko im Dunkelmodus sind deutlich abgedunkelt (Tannengrün `#256b44` statt `#2f9a5e`, Kerzenwachs `#ddcfae` statt `#fff8e8`, Beeren und Zapfen entsprechend). Zusätzlich liegt auf der Deko-Ebene ein Dimmer mit `brightness(.9) saturate(.9)`; über die CSS-Variable `--zh-xmas-darkreader-filter` lässt er sich ohne neue Version anpassen.
+- **Kerzen und Flammen des Adventskranzes waren abgeschnitten.** Die oberste Kerze ragte mit der Flamme über den Rand des SVG hinaus und wurde deshalb abgeschnitten, nicht nur klein dargestellt. Der `viewBox` hat jetzt oben Platz (`0 -44 240 284`), die Kerzen sind rund 1,5-mal so groß, und alles bleibt vollständig im Bild – geprüft bis an den Fensterrand.
+
 ## [1.8.5] – 2026-11-30
 
 ### Fixed

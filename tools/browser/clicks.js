@@ -25,6 +25,7 @@ const { startChrome, loadExtension, REPO_ROOT } = require("./launch.js");
 const { CdpConnection, CdpPage } = require("./cdp.js");
 const { ladeIndex } = require("./fixtures.js");
 const { bewache, findeFremdeTabs } = require("./guard.js");
+const { setzeEinstellungen } = require("./settings.js");
 const { starteAufzeichnung, schreibePlayer } = require("./screencast.js");
 
 const AUSGABE = path.join(__dirname, "output");
@@ -257,10 +258,13 @@ async function fahreSzenario(connection, index, szenario, optionen) {
       );
     }
 
+    // Jedes Szenario startet mit definierten Einstellungen: ohne Angabe werden
+    // die Standardwerte gesetzt (leeres Objekt). Sonst erbt ein Szenario das,
+    // was ein vorheriges in den Speicher geschrieben hat.
+    await setzeEinstellungen(connection, optionen.extensionId, szenario.einstellungen || {});
+
     // Szenarien mit "datum" bekommen eine feste Uhr - sonst haengen sie an der
     // Jahreszeit (der Weihnachtsmodus laeuft nur von November bis 25. Dezember).
-    // Die Uhr muss in der Welt der Erweiterung stehen, weil Content-Scripts
-    // eigene Built-ins haben; dort heisst die Welt wie die Erweiterung.
     if (szenario.datum) {
       const quelle = `(() => {
         const fest = new Date(${JSON.stringify(szenario.datum)}).getTime();

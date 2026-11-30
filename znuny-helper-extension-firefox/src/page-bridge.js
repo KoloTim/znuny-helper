@@ -7,7 +7,7 @@
   const DEFAULT_SETTINGS = {
     popupTabs: true,
     searchResultsPopup: false,
-    quickReply: false
+    quickReply: true
   };
 
   let settings = { ...DEFAULT_SETTINGS };

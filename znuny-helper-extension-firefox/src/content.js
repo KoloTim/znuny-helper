@@ -50,13 +50,13 @@
     pendingDatePresets: [3, 7, 14],
     ebHelper: false,
     priorityTemplates: true,
-    ticketCategories: true,
+    ticketCategories: false,
     ticketListInfiniteScroll: true,
     pendingDateButtons: true,
     pendingDateDefaultDays: 7,
     keyboardShortcuts: true,
     assignedTicketSound: false,
-    quickReply: false,
+    quickReply: true,
     directArticleActions: true,
     christmasMode: true,
     minigames: true
@@ -9550,8 +9550,13 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     const kerzenBild = kerzenPunkte
       .map((punkt, i) => {
         const an = i < kerzen;
+        // 1.7: Kerzen und Flammen sollen praesent sein, ohne den Kranz zu
+        // sprengen. Achtung: Die Kerzen sitzen innerhalb der 0,86-Skalierung
+        // des Kranzes - 1.7 ergibt also rund 1,46-fache Groesse. Der Platz
+        // dafuer kommt aus dem erweiterten viewBox (siehe unten), nicht aus
+        // dem Bildschirmrand.
         return `
-          <g class="zh-xmas-kerze${an ? " zh-xmas-kerze--an" : ""}" transform="translate(${punkt.x},${punkt.y})">
+          <g class="zh-xmas-kerze${an ? " zh-xmas-kerze--an" : ""}" transform="translate(${punkt.x},${punkt.y}) scale(1.7)">
             <rect class="zh-xmas-wachs" x="-9" y="-44" width="18" height="44" rx="4.5"/>
             <ellipse class="zh-xmas-wachs-top" cx="0" cy="-44" rx="9" ry="3.6"/>
             <line class="zh-xmas-docht" x1="0" y1="-45" x2="0" y2="-52"/>
@@ -9565,7 +9570,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       .join("");
 
     return `
-      <svg class="zh-xmas-wreath" viewBox="0 0 240 240" aria-hidden="true">
+      <svg class="zh-xmas-wreath" viewBox="0 -44 240 284" aria-hidden="true">
         <defs>
           <radialGradient id="zhXmasFlame" cx="50%" cy="70%" r="60%">
             <stop offset="0%" stop-color="#fff6b0"/>
@@ -9813,11 +9818,16 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         100% { transform: translate(116vw, 4px) rotate(-1deg); }
       }
       .zh-xmas-layer .zh-xmas-wreath {
-        position: absolute; top: -6px; right: 8px;
+        position: absolute; top: 0; right: 8px;
         /* Groesse zentral: der Kranz ist ein SVG mit viewBox, skaliert also
-           verlustfrei. Ueber --zh-xmas-wreath-size laesst er sich anpassen. */
+           verlustfrei. Ueber --zh-xmas-wreath-size laesst er sich anpassen.
+           Die Hoehe folgt dem Seitenverhaeltnis, weil der viewBox oben Platz
+           fuer Kerzen und Flammen hat (240 x 284). */
         width: var(--zh-xmas-wreath-size, 146px);
-        height: var(--zh-xmas-wreath-size, 146px);
+        /* Hoehe aus dem Seitenverhaeltnis des viewBox (240 x 284), explizit
+           gerechnet: "height: auto" loest bei SVG in manchen Browsern nicht
+           auf, dann schrumpft der Kranz auf ein Quadrat und alles wird kleiner. */
+        height: calc(var(--zh-xmas-wreath-size, 146px) * 284 / 240);
         cursor: pointer;
         filter: drop-shadow(0 6px 10px rgba(0,0,0,.28));
         /* Nur die Zweige nehmen Klicks an, nicht die leere Mitte: Sonst
@@ -9841,28 +9851,35 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       .zh-xmas-layer .zh-xmas-kerze--an .zh-xmas-kerzenglut { opacity: .22; }
       /* Dark Reader und aehnliche Addons schreiben die Farben der Seite um.
          Aus Tannengruen wird dabei ein stumpfes Graugruen, aus Kerzenwachs ein
-         grauer Fleck. Diese Palette ist bewusst kraeftiger und kontrastreicher:
-         Sie bleibt nach dem Umschreiben lesbar, statt zu verschwimmen. */
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-green { fill: #2f9a5e; stroke: #04170e; stroke-width: 2; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-trunk { fill: #9a6537; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-snow { fill: #eef7ff; opacity: 1; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-star { fill: #ffd76a; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-light { fill: #fff4c8; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wire { stroke: #f3cf82; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wire-shadow { stroke: #201206; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-sprig path { stroke: #45c983; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-beeren circle { fill: #ff5f4d; stroke: #7d1a12; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-zapfen ellipse { fill: #c2803f; stroke: #3d2210; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wachs { fill: #fff8e8; stroke: #b3a184; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wachs-top { fill: #ffffff; stroke: #b3a184; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-docht { stroke: #3a2a18; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-holly-fill { fill: #45c983; stroke: #04170e; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-holly-berries circle { fill: #ff5f4d; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-mistlestem { stroke: #45c983; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-mistleaf { fill: #45c983; stroke: #04170e; }
-      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-glow {
-        background: radial-gradient(120% 100% at 50% 0%, rgba(80, 46, 10, .5), rgba(80, 46, 10, 0) 70%);
+         grauer Fleck. Diese Palette ist kraeftiger als die helle Fassung, aber
+         deutlich gedaempfter als in 1.8.5: Im Dunkelmodus blendet zu viel
+         Helligkeit. Ueber --zh-xmas-darkreader-filter laesst sich das Bild
+         zusaetzlich dimmen, ohne dass eine neue Version noetig ist. */
+      .zh-xmas-layer--back.zh-xmas-darkreader {
+        filter: var(--zh-xmas-darkreader-filter, brightness(.9) saturate(.9));
       }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-green { fill: #256b44; stroke: #030f09; stroke-width: 2; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-trunk { fill: #6f4826; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-snow { fill: #b9c9d8; opacity: 1; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-star { fill: #c9973c; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-light { fill: #d8bb78; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wire { stroke: #ae8b4f; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wire-shadow { stroke: #150c03; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-sprig path { stroke: #2d7a52; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-beeren circle { fill: #c23c30; stroke: #55100b; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-zapfen ellipse { fill: #8f5d2e; stroke: #2b180a; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wachs { fill: #ddcfae; stroke: #8c7d63; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wachs-top { fill: #e9dec2; stroke: #8c7d63; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-docht { stroke: #2b1f12; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-holly-fill { fill: #2d7a52; stroke: #030f09; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-holly-berries circle { fill: #c23c30; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-mistlestem { stroke: #2d7a52; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-mistleaf { fill: #2d7a52; stroke: #030f09; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-glow {
+        background: radial-gradient(120% 100% at 50% 0%, rgba(58, 33, 8, .34), rgba(58, 33, 8, 0) 70%);
+      }
+      /* Der Lichtschein der Kerzen blendet im Dunkelmodus weniger. */
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-kerze--an .zh-xmas-kerzenglut { opacity: .16; }
       .zh-xmas-layer .zh-xmas-mistleberry-shine,\n      .zh-xmas-layer .zh-xmas-mistleberry-shines circle { fill: rgba(255,255,255,.85); }
       .zh-xmas-layer .zh-xmas-mistletoe {
         position: absolute; top: -8px; right: -4px; width: 132px; height: 111px;

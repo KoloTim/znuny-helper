@@ -9,6 +9,14 @@
 
   const releases = [
     {
+      version: "1.8.6",
+      items: [
+        "Schnellantwort ist jetzt von Anfang an eingeschaltet.",
+        "Ticket-Kategorien sind jetzt standardmäßig ausgeschaltet – einschalten im Popup unter „Ticketlisten“.",
+        "Beides lässt sich jederzeit im Popup umstellen."
+      ]
+    },
+    {
       version: "1.8.5",
       items: [
         "Schnee bleibt nicht mehr stehen: Der Takt nimmt jetzt requestAnimationFrame und wechselt selbst auf einen Timer, wenn der Browser keine Bilder liefert. Zusätzlich startet der Schnee zuerst – ein Fehler in einem anderen Teil der Deko kann ihn nicht mehr verhindern.",

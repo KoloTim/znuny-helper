@@ -1763,9 +1763,15 @@ check("Deko erkennt Dark Reader",
     source.includes('data-darkreader-scheme') &&
     source.includes("zh-xmas-darkreader"),
   true);
+// Regelkoerper gezielt ausschneiden statt mit einem Zeichenfenster zu raten -
+// das war schon zweimal die Ursache fuer einen falschen Fehlschlag.
+const kranzRegelStart = source.indexOf(".zh-xmas-layer .zh-xmas-wreath {");
+const kranzRegel = kranzRegelStart >= 0
+  ? source.slice(kranzRegelStart, source.indexOf("}", kranzRegelStart))
+  : "";
 check("Adventskranz nimmt nur an den Zweigen Klicks an",
   source.includes("--zh-xmas-wreath-size") &&
-    /\.zh-xmas-layer \.zh-xmas-wreath \{[\s\S]{0,900}pointer-events: none/.test(source) &&
+    kranzRegel.includes("pointer-events: none") &&
     /\.zh-xmas-wreath polygon \{[^}]*pointer-events: auto/.test(source),
   true);
 

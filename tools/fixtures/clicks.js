@@ -27,6 +27,7 @@ const szenarien = [
   {
     name: "kategorie-setzen",
     seite: "agent-uebersicht",
+    einstellungen: { ticketCategories: true },
     // Live lauffaehig: die Ticketliste rendert vollstaendig per GET.
     live: true,
     beschreibung: "Kategorie in der Ticketliste manuell setzen",
@@ -69,6 +70,7 @@ const szenarien = [
   {
     name: "kategorien-verwalten",
     seite: "agent-uebersicht",
+    einstellungen: { ticketCategories: true },
     live: true,
     beschreibung: "Kategorien-Verwaltung oeffnen und wieder schliessen",
     schritte: async (w) => {
@@ -179,6 +181,23 @@ const szenarien = [
   },
 
   {
+    name: "standardwerte",
+    seite: "agent-uebersicht",
+    beschreibung: "Standardwerte nach der Installation: Kategorien aus, Schnellantwort an",
+    schritte: async (w) => {
+      // Ticket-Kategorien: seit 1.8.6 standardmaessig aus - keine Spalte, keine
+      // automatische Erkennung, keine Knoepfe.
+      const kategorien = await w.anzahl(".zh-cat-ui, .zh-category-select, .zh-category-tools");
+      await w.pruefe("Ticket-Kategorien sind standardmaessig aus", kategorien === 0, `${kategorien} Element(e)`);
+
+      // Schnellantwort: seit 1.8.6 standardmaessig an. Das Addon vermerkt den
+      // Zustand am Wurzelelement, damit es dafuer keinen Klick braucht.
+      const schnell = await w.evalJs("document.documentElement.dataset.zhQuickReply || ''");
+      await w.pruefe("Schnellantwort ist standardmaessig an", schnell === "1", `zhQuickReply=${schnell || "(leer)"}`);
+    },
+  },
+
+  {
     name: "weihnachts-schnee",
     seite: "agent-uebersicht",
     beschreibung: "Schnee bewegt sich (Takt laeuft, Bildzaehler steigt)",
@@ -241,8 +260,18 @@ const szenarien = [
       );
       await w.pruefe(
         "Tannengruen folgt der Dark-Reader-Palette",
-        String(gruen).replace(/\s/g, "").toLowerCase() === "rgb(47,154,94)",
+        String(gruen).replace(/\s/g, "").toLowerCase() === "rgb(37,107,68)",
         String(gruen)
+      );
+
+      // Die Palette ist gedaempft: Der Dimmer liegt als Filter auf der Deko.
+      const dimmer = await w.evalJs(
+        `getComputedStyle(document.querySelector('.zh-xmas-layer--back')).filter`
+      );
+      await w.pruefe(
+        "Deko wird im Dunkelmodus gedaempft",
+        String(dimmer).includes("brightness"),
+        String(dimmer)
       );
 
       // Der Kranz ist der einzige Teil, der Klicks annimmt - er muss bleiben.
@@ -257,6 +286,40 @@ const szenarien = [
     datum: "2026-12-10T12:00:00",
     schritte: async (w) => {
       await w.erwarte(".zh-xmas-wreath", "Adventskranz vorhanden");
+
+      // Kerzen und Flammen sollen praesent sein, aber vollstaendig im Bild
+      // bleiben - der Kranz sitzt in der Ecke, dort ist der Rand nah.
+      const masse = await w.evalJs(`(() => {
+        const flammen = [...document.querySelectorAll('.zh-xmas-flamme')]
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0);
+        if (!flammen.length) return null;
+        const erste = flammen[0];
+        return {
+          anzahl: flammen.length,
+          oben: Math.min(...flammen.map((r) => r.top)),
+          links: Math.min(...flammen.map((r) => r.left)),
+          rechts: Math.max(...flammen.map((r) => r.right)),
+          unten: Math.max(...flammen.map((r) => r.bottom)),
+          hoehe: erste.height,
+          breite: innerWidth,
+          hoeheFenster: innerHeight
+        };
+      })()`);
+
+      await w.pruefe("Flammen sind vorhanden", Boolean(masse), masse ? `${masse.anzahl}` : "keine");
+      if (masse) {
+        await w.pruefe(
+          "Flammen bleiben vollstaendig im Bild",
+          masse.oben >= 0 && masse.links >= 0 && masse.rechts <= masse.breite && masse.unten <= masse.hoeheFenster,
+          `oben ${Math.round(masse.oben)}, rechts ${Math.round(masse.rechts)} (Fenster ${masse.breite} x ${masse.hoeheFenster})`
+        );
+        await w.pruefe(
+          "Flamme ist praesent (mindestens 13 px hoch)",
+          masse.hoehe >= 13,
+          `${masse.hoehe.toFixed(1)} px`
+        );
+      }
 
       // Einen Punkt suchen, an dem wirklich Farbe des Kranzes liegt: Nur die
       // bemalten Teile nehmen Klicks an (die leere Mitte nicht) - genau das

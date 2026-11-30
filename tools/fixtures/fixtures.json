@@ -6,6 +6,9 @@
       "beschreibung": "Gesperrte Tickets (Ticketliste) inkl. Nachladen",
       "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketLockedView",
       "datei": "agent-uebersicht.html",
+      "einstellungen": {
+        "ticketCategories": true
+      },
       "fest": [".zh-cat-ui", ".zh-category-select"],
       "beobachtet": [".zh-infinite-scroll-status", ".zh-category-manage-btn"],
       "folgeseiten": {
@@ -28,6 +31,9 @@
       "beschreibung": "Kundenportal: Meine Tickets",
       "url": "https://otrs.staff.hsrw/otrs/customer.pl?Action=CustomerTicketOverview;Subaction=MyTickets;Filter=All",
       "datei": "customer-meine-tickets.html",
+      "einstellungen": {
+        "ticketCategories": true
+      },
       "fest": [".zh-cat-ui", ".zh-category-select"],
       "beobachtet": [".zh-badge", ".zh-category-manage-btn"]
     },
