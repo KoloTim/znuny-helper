@@ -10024,36 +10024,53 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return sprite;
   }
 
+  // Entscheidet, ob ein laufender Takt als "steht still" gilt und neu gestartet
+  // werden muss. Bewusst als reine Funktion: So laesst sie sich ohne Browser
+  // pruefen (der Regressionstest schneidet sie aus dieser Datei heraus).
+  function taktStehtStill(zustand) {
+    const { laeuft, sichtbar, seitLetzterZeichnungMs, grenzeMs } = zustand || {};
+    if (!laeuft || !sichtbar) return false;
+    const grenze = typeof grenzeMs === "number" && grenzeMs > 0 ? grenzeMs : 2500;
+    return Number(seitLetzterZeichnungMs) > grenze;
+  }
+
   // Einheitlicher Takt fuer Animationen.
   //
   // Warum nicht einfach requestAnimationFrame? In manchen Browsern liefert rAF
   // im Inhaltsskript keine Bilder - dann stand der Schnee still. Warum nicht
   // einfach ein Timer? Manche Browser drosseln Timer aggressiver als noetig.
   // Deshalb beides: rAF zuerst, und wenn nach 600 ms kaum Bilder kamen, wird
-  // dauerhaft auf den Timer umgeschaltet. Der Takt stirbt ausserdem nicht mehr
-  // an einem einzelnen Fehler - frueher blieb die Animation nach der ersten
-  // Ausnahme fuer immer stehen.
+  // dauerhaft auf den Timer umgeschaltet.
+  //
+  // Zusaetzlich wacht ein Puls darueber, dass wirklich gezeichnet wird: Bleibt
+  // der Takt laenger als 2,5 s ohne Bild, startet er sich selbst neu. Damit
+  // kann die Animation auch dann nicht dauerhaft stehen bleiben, wenn ein
+  // Browser beide Wege zeitweise aushaengt.
   function starteTakt(zeichnet) {
     let beendet = false;
     let methode = "raf";
     let rafId = 0;
     let timerId = 0;
     let waechter = 0;
+    let puls = 0;
     let bilder = 0;
     let fehler = 0;
+    let neustarts = 0;
+    let letzteZeichnung = 0;
 
     // Nach aussen sichtbar: document.documentElement.dataset.zhXmas
-    // Format "methode:bilder:fehler" - damit laesst sich in jedem Browser in
-    // wenigen Sekunden pruefen, ob der Takt laeuft.
+    // Format "methode:bilder:fehler:neustarts" - damit laesst sich in jedem
+    // Browser in wenigen Sekunden pruefen, ob der Takt laeuft.
     const melde = () => {
       const wurzel = document.documentElement;
-      if (wurzel) wurzel.dataset.zhXmas = `${methode}:${bilder}:${fehler}`;
+      if (wurzel) wurzel.dataset.zhXmas = `${methode}:${bilder}:${fehler}:${neustarts}`;
     };
 
     const stoppen = () => {
       beendet = true;
       window.clearTimeout(timerId);
       window.clearTimeout(waechter);
+      window.clearInterval(puls);
       window.cancelAnimationFrame?.(rafId);
       melde();
     };
@@ -10063,6 +10080,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       try {
         zeichnet(zeit);
         bilder += 1;
+        letzteZeichnung = performance.now();
       } catch (problem) {
         fehler += 1;
         if (fehler === 1) console.warn("Znuny Helper: Animationsbild fehlgeschlagen:", problem);
@@ -10087,7 +10105,21 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       timerId = window.setTimeout(timerSchleife, 16);
     };
 
+    const neustarten = () => {
+      neustarts += 1;
+      window.cancelAnimationFrame?.(rafId);
+      window.clearTimeout(timerId);
+      letzteZeichnung = performance.now();
+      if (methode === "timer") timerSchleife();
+      else rafId = window.requestAnimationFrame(rafSchleife);
+      melde();
+      if (neustarts <= 3) {
+        console.info(`Znuny Helper: Animation war angehalten und laeuft wieder (Neustart ${neustarts}).`);
+      }
+    };
+
     melde();
+    letzteZeichnung = performance.now();
     rafId = window.requestAnimationFrame(rafSchleife);
 
     waechter = window.setTimeout(() => {
@@ -10101,6 +10133,20 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       );
       timerSchleife();
     }, 600);
+
+    puls = window.setInterval(() => {
+      if (beendet) return;
+      if (
+        taktStehtStill({
+          laeuft: true,
+          sichtbar: !document.hidden,
+          seitLetzterZeichnungMs: performance.now() - letzteZeichnung,
+          grenzeMs: 2500
+        })
+      ) {
+        neustarten();
+      }
+    }, 1000);
 
     return stoppen;
   }
@@ -10116,19 +10162,85 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     let letzteZeit = 0;
     let laeuft = false;
 
-    // Antimagnetisch: Flocken weichen dem Mauszeiger aus. Die Position lebt
-    // nur so lange wie die letzte Bewegung - steht die Maus, hoert der Effekt
-    // nach kurzer Zeit auf.
-    const maus = { x: -999, y: -999, aktiv: false, zeit: 0 };
-    const aufZeiger = (event) => {
-      maus.x = event.clientX;
-      maus.y = event.clientY;
-      maus.aktiv = true;
-      maus.zeit = performance.now();
+    // Antimagnetisch: Flocken weichen dem Mauszeiger aus. Zwei Gruende, warum
+    // das frueher unregelmaessig wirkte:
+    //  1. Der Zeiger wirkte nur 1,4 s nach der letzten Bewegung. Stand er still,
+    //     hoerte die Abwehr auf - das sah wie ein Aussetzer aus. Jetzt wirkt er
+    //     dauerhaft, solange er ueber der Seite steht.
+    //  2. In gleichursprünglichen Rahmen (Schnellantwort, Editor) kommt am
+    //     Fenster der Seite kein pointermove an - genau dort setzte der Effekt
+    //     aus. Die Rahmen werden mitgebunden.
+    const maus = { x: -999, y: -999, aktiv: false };
+    let abgelenkt = 0;
+    const zeigerBindungen = [];
+
+    const meldeMaus = () => {
+      const wurzel = document.documentElement;
+      if (!wurzel) return;
+      wurzel.dataset.zhXmasMaus = maus.aktiv ? "1" : "0";
+      wurzel.dataset.zhXmasAbgelenkt = String(abgelenkt);
+      // Flaechen, Flockenzahl und Laufzustand mitveroeffentlichen: Steht hier
+      // 0x0 oder "pausiert", wurde vor dem Layout gemessen bzw. der Tab war
+      // versteckt - dann laeuft auch keine Abwehr.
+      wurzel.dataset.zhXmasFeld = `${flocken.length}@${Math.round(breite)}x${Math.round(hoehe)}:${laeuft ? "laeuft" : "pausiert"}`;
     };
+
+    const merkeZeiger = (x, y) => {
+      maus.x = x;
+      maus.y = y;
+      if (!maus.aktiv) {
+        maus.aktiv = true;
+        meldeMaus();
+      }
+    };
+
+    const aufZeiger = (event) => merkeZeiger(event.clientX, event.clientY);
+
     const zeigerWeg = () => {
+      if (!maus.aktiv) return;
       maus.aktiv = false;
+      meldeMaus();
     };
+
+    // Rahmen einmalig anbinden; neue Rahmen (z. B. das Schnellantwort-Fenster)
+    // entstehen spaeter und werden beim naechsten Puls erfasst.
+    const bindeRahmen = () => {
+      document.querySelectorAll("iframe, frame").forEach((rahmen) => {
+        if (rahmen.dataset.zhSchneeZeiger === "1") return;
+        let doc = null;
+        try {
+          doc = rahmen.contentDocument;
+        } catch (fehler) {
+          return; // fremde Herkunft
+        }
+        if (!doc) return;
+        rahmen.dataset.zhSchneeZeiger = "1";
+        const handler = (event) => {
+          try {
+            const rect = rahmen.getBoundingClientRect();
+            merkeZeiger(rect.left + event.clientX, rect.top + event.clientY);
+          } catch (fehler) {
+            /* Rahmen ist verschwunden */
+          }
+        };
+        doc.addEventListener("pointermove", handler, { passive: true });
+        zeigerBindungen.push(() => doc.removeEventListener("pointermove", handler));
+      });
+    };
+
+    bindeRahmen();
+    const puls = window.setInterval(() => {
+      bindeRahmen();
+      // Selbstheilung: Ist der Tab inzwischen sichtbar, der Schnee laeuft aber
+      // nicht - etwa weil er in einem versteckten Tab geladen wurde und das
+      // Sichtbarkeits-Ereignis ausblieb -, dann hier starten. Genau das liess
+      // den Schnee in manchen Browsern dauerhaft stehen.
+      if (!laeuft && !document.hidden && !reducedMotion) {
+        neuMessen();
+        starten();
+      }
+      meldeMaus();
+    }, 1000);
 
     // Drei Tiefen: weit (klein, blass, langsam), mittel, nah (gross, schnell,
     // drehend). Das erzeugt den Eindruck von Raum statt einer flachen Wand.
@@ -10182,23 +10294,27 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
       ctx.clearRect(0, 0, breite, hoehe);
       const wirbel = christmasWake.aktiv ? christmasWake : null;
-      const mausAktiv = maus.aktiv && zeit - maus.zeit < 1400;
+      const mausAktiv = maus.aktiv;
       for (const flocke of flocken) {
         const ebene = EBENEN[flocke.ebene];
         flocke.y += flocke.tempo * schritt;
 
         // Der Mauszeiger wirkt abstossend: je naeher die Flocke, desto
-        // staerker wird sie weggeschoben (plus leichter Drall).
+        // staerker wird sie weggeschoben (plus leichter Drall). Der Radius ist
+        // bewusst groesser als der sichtbare Zeiger, damit die Abwehr auch bei
+        // schneller Bewegung greift.
         if (mausAktiv) {
           const dx = flocke.x - maus.x;
           const dy = flocke.y - maus.y;
           const quadrat = dx * dx + dy * dy;
-          if (quadrat < 150 * 150) {
+          const radius = 190;
+          if (quadrat < radius * radius) {
             const abstand = Math.sqrt(quadrat) || 1;
-            const naehe = 1 - abstand / 150;
-            const kraft = naehe * naehe * 5.2 * schritt;
+            const naehe = 1 - abstand / radius;
+            const kraft = naehe * naehe * 7.5 * schritt;
             flocke.x += (dx / abstand) * kraft - (dy / abstand) * kraft * 0.35;
             flocke.y += (dy / abstand) * kraft + (dx / abstand) * kraft * 0.35;
+            abgelenkt += 1;
           }
         }
 
@@ -10314,6 +10430,15 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
     return () => {
       anhalten();
+      window.clearInterval(puls);
+      zeigerBindungen.forEach((abmelden) => {
+        try {
+          abmelden();
+        } catch (fehler) {
+          /* Rahmen schon weg */
+        }
+      });
+      zeigerBindungen.length = 0;
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", aufZeiger);

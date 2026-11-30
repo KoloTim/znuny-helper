@@ -138,6 +138,16 @@ function macheWerkzeuge(connection, page, optionen) {
       await schlafe(120);
     },
 
+    /** Maus nur bewegen (ohne Klick) - fuer Effekte, die am Zeiger haengen. */
+    async bewegeMaus(x, y) {
+      await connection.send(
+        "Input.dispatchMouseEvent",
+        { type: "mouseMoved", x, y, button: "none" },
+        page.sessionId
+      );
+      await schlafe(60);
+    },
+
     /** Echter Mausklick auf eine Bildschirmposition (Pixel). */
     async klickPunkt(x, y) {
       protokoll.push(`Klick auf Punkt ${Math.round(x)},${Math.round(y)}`);

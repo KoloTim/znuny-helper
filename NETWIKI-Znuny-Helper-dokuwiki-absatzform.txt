@@ -24,7 +24,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 ===== Technische Grundlage =====
 
-**Aktuelle Version:** 1.8.6 (Stand: 30.11.2026)
+**Aktuelle Version:** 1.8.7 (Stand: 30.11.2026)
 
 **Typ:** Browser-Erweiterung / WebExtension (Manifest V3)
 

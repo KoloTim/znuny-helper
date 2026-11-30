@@ -228,6 +228,10 @@ class CdpPage {
   /** Navigieren und auf "load" warten (bei Bedarf zusaetzlich beruhigen lassen). */
   async goto(url, options = {}) {
     const { settleMs = 1200, timeoutMs = 30000 } = options;
+    // Der Tab muss im Vordergrund stehen: Ein versteckter Tab bekommt keine
+    // rAF-Bilder, und manche Funktionen (z. B. der Schnee) starten dann gar
+    // nicht erst - im Test saehe das wie ein Fehler der Erweiterung aus.
+    await this.connection.send("Page.bringToFront", {}, this.sessionId).catch(() => {});
     const loaded = this.connection.once("Page.loadEventFired", this.sessionId, timeoutMs);
     await this.connection.send("Page.navigate", { url }, this.sessionId);
     await loaded;

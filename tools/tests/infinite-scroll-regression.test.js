@@ -1426,10 +1426,19 @@ check("Glitzer liegt als eigene Ebene darueber",
 
 console.log("\n23) Schnee weicht der Maus aus");
 check("Zeiger wird verfolgt", source.includes("pointermove") && source.includes("aufZeiger"), true);
-check("Abwehrkraft wirkt nur bei kuerzlicher Bewegung",
-  /maus\.aktiv && zeit - maus\.zeit < 1400/.test(source),
+// Bis 1.8.6 galt: Abwehr nur 1,4 s nach der letzten Bewegung und im Radius von
+// 150 px. Beides war die Ursache fuer "weicht nicht immer aus" - der Zeiger
+// wirkt jetzt dauerhaft und weiter. Die alten Aussagen sind damit ueberholt.
+check("Abwehr wirkt dauerhaft, solange der Zeiger da ist",
+  /const mausAktiv = maus\.aktiv;/.test(source) &&
+    !/zeit - maus\.zeit < 1400/.test(source),
   true);
-check("Abwehrradius ist gesetzt", /quadrat < 150 \* 150/.test(source), true);
+check("Abwehrradius ist groesser als der Zeiger",
+  /const radius = 190;/.test(source),
+  true);
+check("Abwehr zaehlt mit (fuer die Ferndiagnose)",
+  source.includes("abgelenkt += 1"),
+  true);
 check("Lauscher werden beim Abschalten entfernt",
   source.includes('removeEventListener("pointermove", aufZeiger)'),
   true);
@@ -1754,6 +1763,40 @@ check("Takt veroeffentlicht seinen Zustand",
 check("Schnee startet vor dem uebrigen Schmuck",
   source.indexOf('starteTeil("Schnee"') > -1 &&
     source.indexOf('starteTeil("Schnee"') < source.indexOf('starteTeil("Schlittenflug"'),
+  true);
+// Seit 1.8.7 wacht ein Puls darueber, dass die Animation wirklich laeuft.
+// Die Entscheidung dafuer ist eine reine Funktion und hier pruefbar.
+const taktStehtStill = new Function(
+  `${extractDeclaration("taktStehtStill")}\nreturn taktStehtStill;`
+)();
+check("Takt gilt als stehend, wenn lange kein Bild kam",
+  taktStehtStill({ laeuft: true, sichtbar: true, seitLetzterZeichnungMs: 3000 }), true);
+check("Takt gilt nicht als stehend bei frischem Bild",
+  taktStehtStill({ laeuft: true, sichtbar: true, seitLetzterZeichnungMs: 1000 }), false);
+check("Versteckter Tab ist kein Stillstand",
+  taktStehtStill({ laeuft: true, sichtbar: false, seitLetzterZeichnungMs: 60000 }), false);
+check("Beendeter Takt wird nicht neu gestartet",
+  taktStehtStill({ laeuft: false, sichtbar: true, seitLetzterZeichnungMs: 60000 }), false);
+check("Grenze ist einstellbar",
+  taktStehtStill({ laeuft: true, sichtbar: true, seitLetzterZeichnungMs: 1500, grenzeMs: 1000 }), true);
+check("Ohne Grenze gelten 2500 ms",
+  taktStehtStill({ laeuft: true, sichtbar: true, seitLetzterZeichnungMs: 2600 }), true);
+check("Unsinnige Eingabe kippt nicht",
+  taktStehtStill(null) === false && taktStehtStill({}) === false, true);
+
+check("Schnee startet sich selbst, wenn der Tab sichtbar wird",
+  source.includes("!laeuft && !document.hidden && !reducedMotion") &&
+    source.includes("neuMessen();"),
+  true);
+check("Zeiger wirkt dauerhaft (kein Zeitfenster mehr)",
+  !/maus\.aktiv && zeit - maus\.zeit < 1400/.test(source) &&
+    /const mausAktiv = maus\.aktiv;/.test(source),
+  true);
+check("Zeiger wird auch in eingebetteten Rahmen verfolgt",
+  source.includes("function bindeRahmen") || source.includes("const bindeRahmen"),
+  true);
+check("Maus-Abwehr nennt ihren Zustand nach aussen",
+  source.includes("zhXmasMaus") && source.includes("zhXmasAbgelenkt"),
   true);
 check("Takt zeichnet nicht im Hintergrund-Tab",
   /if \(!document\.hidden\)/.test(source),

@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.8.7] – 2026-11-30
+
+### Fixed
+- **Schnee wich dem Mauszeiger nur unregelmäßig aus.** Dafür gab es drei Ursachen:
+  1. Die Abwehr wirkte nur **1,4 Sekunden nach der letzten Bewegung**. Stand der Zeiger still, hörte sie auf – das sah wie ein Aussetzer aus. Jetzt wirkt der Zeiger dauerhaft, solange er über der Seite steht.
+  2. Der Radius war **150 px** und die Kraft fiel quadratisch ab; Flocken in mittlerer Entfernung bewegten sich praktisch nicht. Jetzt 190 px und eine kräftigere Kraft.
+  3. Der Zeiger wurde nur am Fenster der Seite beobachtet. Über der **Schnellantwort** oder dem **Editor** (eigene Rahmen) kam dort kein `pointermove` an – genau dort setzte die Abwehr aus. Diese Rahmen werden jetzt mitgebunden, inklusive Koordinatenversatz.
+- **Schnee konnte in einem versteckten Tab dauerhaft stehen bleiben.** Er wurde beim Aufbau nur gestartet, wenn der Tab sichtbar war; kam das Sichtbarkeits-Ereignis nicht an (z. B. beim Wiederherstellen einer Sitzung mit vielen Tabs), blieb er für immer still. Ein Puls prüft jetzt jede Sekunde und startet ihn, sobald der Tab sichtbar ist.
+- **Hängende Animationen starten sich selbst neu.** Kommt 2,5 Sekunden kein Bild (etwa weil ein Browser rAF und Timer kurzzeitig aushängt), startet der Takt neu; bis zu drei Neustarts werden in der Konsole gemeldet. Die Entscheidung steckt in der reinen Funktion `taktStehtStill`, die im Regressionstest geprüft wird.
+
+### Added
+- **Ferndiagnose für die Deko:** `document.documentElement.dataset` führt jetzt `zhXmas` (Methode:Bilder:Fehler:Neustarts), `zhXmasMaus` (Zeiger bekannt), `zhXmasAbgelenkt` (wie oft Flocken ausgewichen sind) und `zhXmasFeld` (Flockenzahl@Fläche:Laufzustand). Damit lässt sich aus der Ferne beantworten, ob der Schnee läuft, ob er den Zeiger kennt und ob er überhaupt Fläche hat.
+
+### Changed
+- **Testumgebung bringt den Tab nach vorn.** Ein versteckter Tab bekommt keine `requestAnimationFrame`-Bilder und startet manche Funktionen gar nicht – im Test sah das wie ein Fehler der Erweiterung aus. `CdpPage.goto` ruft jetzt `Page.bringToFront` auf. Das war die Ursache dafür, dass der neue Maus-Test zuerst 0 Ablenkungen meldete.
+
 ## [1.8.6] – 2026-11-30
 
 ### Changed

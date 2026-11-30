@@ -9,6 +9,15 @@
 
   const releases = [
     {
+      version: "1.8.7",
+      items: [
+        "Schnee weicht dem Mauszeiger jetzt dauerhaft aus – vorher nur 1,4 Sekunden nach der letzten Bewegung und nur im engeren Umkreis.",
+        "Der Zeiger wirkt auch über der Schnellantwort und dem Editor, nicht nur auf der Ticketseite.",
+        "Schnee, der in einem versteckten Tab geladen wurde, startet jetzt von selbst, sobald der Tab sichtbar wird.",
+        "Hängt die Animation doch einmal, startet sie sich nach 2,5 Sekunden ohne Bild selbst neu; in der Konsole steht dann ein Hinweis."
+      ]
+    },
+    {
       version: "1.8.6",
       items: [
         "Schnellantwort ist jetzt von Anfang an eingeschaltet.",

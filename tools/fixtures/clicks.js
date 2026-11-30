@@ -198,6 +198,60 @@ const szenarien = [
   },
 
   {
+    name: "schnee-maus",
+    seite: "agent-uebersicht",
+    beschreibung: "Schnee weicht dem Zeiger dauerhaft aus (auch ohne Bewegung)",
+    datum: "2026-12-10T12:00:00",
+    schritte: async (w) => {
+      await w.erwarte(".zh-xmas-layer canvas.zh-xmas-snow", "Schnee-Leinwand vorhanden");
+
+      // Ohne Zeigerbewegung kennt der Schnee den Zeiger nicht.
+      await w.pruefe(
+        "ohne Bewegung kein Zeiger bekannt",
+        (await w.evalJs("document.documentElement.dataset.zhXmasMaus || ''")) === "0",
+        await w.evalJs("document.documentElement.dataset.zhXmasMaus || '(leer)'")
+      );
+
+      // Ein Raster abfahren, damit sicher eine Flocke im Wirkungsradius liegt.
+      const breite = await w.evalJs("innerWidth");
+      const hoehe = await w.evalJs("innerHeight");
+      for (let spalte = 1; spalte <= 3; spalte += 1) {
+        for (let zeile = 1; zeile <= 3; zeile += 1) {
+          await w.bewegeMaus((breite * spalte) / 4, (hoehe * zeile) / 4);
+        }
+      }
+
+      // Der Puls veroeffentlicht die Werte jede Sekunde.
+      await w.warte(1300);
+
+      const maus = await w.evalJs("document.documentElement.dataset.zhXmasMaus || ''");
+      await w.pruefe("Zeiger ist bekannt", maus === "1", `zhXmasMaus=${maus || "(leer)"}`);
+
+      const abgelenkt = Number(
+        await w.evalJs("document.documentElement.dataset.zhXmasAbgelenkt || '0'")
+      );
+      await w.pruefe("Flocken wurden abgelenkt", abgelenkt > 0, `${abgelenkt} Ablenkungen`);
+
+      // Jetzt NICHT bewegen: Frueher hoerte der Effekt nach 1,4 s auf.
+      await w.warte(2200);
+      const nachPause = await w.evalJs("document.documentElement.dataset.zhXmasMaus || ''");
+      await w.pruefe(
+        "Zeiger wirkt auch ohne Bewegung weiter",
+        nachPause === "1",
+        `zhXmasMaus=${nachPause || "(leer)"}`
+      );
+
+      // Verlaesst der Zeiger das Fenster, endet die Abwehr.
+      await w.evalJs(
+        `window.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false })); true`
+      );
+      await w.warte(200);
+      const weg = await w.evalJs("document.documentElement.dataset.zhXmasMaus || ''");
+      await w.pruefe("Zeiger verlaesst das Fenster -> keine Abwehr", weg === "0", `zhXmasMaus=${weg}`);
+    },
+  },
+
+  {
     name: "weihnachts-schnee",
     seite: "agent-uebersicht",
     beschreibung: "Schnee bewegt sich (Takt laeuft, Bildzaehler steigt)",
