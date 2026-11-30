@@ -177,6 +177,118 @@ const szenarien = [
       );
     },
   },
+
+  {
+    name: "weihnachts-schnee",
+    seite: "agent-uebersicht",
+    beschreibung: "Schnee bewegt sich (Takt laeuft, Bildzaehler steigt)",
+    // Feste Uhr: der Weihnachtsmodus laeuft nur von November bis 25. Dezember.
+    datum: "2026-12-10T12:00:00",
+    schritte: async (w) => {
+      await w.erwarte(".zh-xmas-layer canvas.zh-xmas-snow", "Schnee-Leinwand vorhanden");
+
+      const lies = () => w.evalJs("document.documentElement.dataset.zhXmas || ''");
+      const zahl = (wert) => Number(String(wert).split(":")[1] || 0);
+
+      const erst = await lies();
+      const gestiegen = await w.warteAuf(
+        `Number((document.documentElement.dataset.zhXmas || '0:0').split(':')[1]) > ${zahl(erst)}`,
+        2500
+      );
+      const zweit = await lies();
+
+      await w.pruefe(
+        "Takt zeichnet Bilder",
+        gestiegen && zahl(zweit) > zahl(erst),
+        `${erst || "(leer)"} -> ${zweit || "(leer)"}`
+      );
+
+      const methode = String(zweit).split(":")[0];
+      await w.pruefe(
+        "Antrieb ist bekannt (raf oder timer)",
+        methode === "raf" || methode === "timer",
+        methode
+      );
+    },
+  },
+
+  {
+    name: "darkreader-palette",
+    seite: "agent-uebersicht",
+    beschreibung: "Dark-Reader-Erkennung schaltet auf die kontrastreiche Palette",
+    datum: "2026-12-10T12:00:00",
+    schritte: async (w) => {
+      const vorher = await w.anzahl(".zh-xmas-layer.zh-xmas-darkreader");
+      await w.pruefe("ohne Dark Reader keine Sondermarkierung", vorher === 0, `${vorher} markiert`);
+
+      // Dark Reader nachstellen: eigene Stil-Elemente plus CSS-Variable.
+      await w.evalJs(`(() => {
+        const stil = document.createElement("style");
+        stil.className = "darkreader darkreader--sync";
+        stil.textContent = "html { --darkreader-neutral-background: #181a1b; }";
+        document.head.appendChild(stil);
+      })()`);
+
+      const umgeschaltet = await w.warteAuf(
+        "document.querySelectorAll('.zh-xmas-layer.zh-xmas-darkreader').length > 0",
+        2500
+      );
+      await w.pruefe("Palette wird umgeschaltet", umgeschaltet);
+
+      // Nicht nur die Klasse: Die Farbe muss auch wirklich anders ankommen.
+      const gruen = await w.evalJs(
+        `getComputedStyle(document.querySelector('.zh-xmas-tree-green')).fill`
+      );
+      await w.pruefe(
+        "Tannengruen folgt der Dark-Reader-Palette",
+        String(gruen).replace(/\s/g, "").toLowerCase() === "rgb(47,154,94)",
+        String(gruen)
+      );
+
+      // Der Kranz ist der einzige Teil, der Klicks annimmt - er muss bleiben.
+      await w.erwarte(".zh-xmas-wreath", "Adventskranz weiterhin vorhanden");
+    },
+  },
+
+  {
+    name: "adventskranz-klick",
+    seite: "agent-uebersicht",
+    beschreibung: "Klick auf den groesseren Kranz startet weiterhin Pac-Man",
+    datum: "2026-12-10T12:00:00",
+    schritte: async (w) => {
+      await w.erwarte(".zh-xmas-wreath", "Adventskranz vorhanden");
+
+      // Einen Punkt suchen, an dem wirklich Farbe des Kranzes liegt: Nur die
+      // bemalten Teile nehmen Klicks an (die leere Mitte nicht) - genau das
+      // soll dieser Test belegen. Beeren ohne Fuellung fallen dabei heraus.
+      const punkt = await w.evalJs(`(() => {
+        const teile = [...document.querySelectorAll(
+          '.zh-xmas-wreath ellipse, .zh-xmas-wreath path, .zh-xmas-wreath polygon, .zh-xmas-wreath circle'
+        )];
+        for (const teil of teile) {
+          const r = teil.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          const y = r.top + r.height / 2;
+          if (x < 4 || y < 4 || x > innerWidth - 4 || y > innerHeight - 4) continue;
+          const treffer = document.elementFromPoint(x, y);
+          if (treffer && treffer.closest && treffer.closest('.zh-xmas-wreath')) {
+            return { x, y };
+          }
+        }
+        return null;
+      })()`);
+
+      await w.pruefe("Es gibt einen bemalten Punkt im Kranz", Boolean(punkt), punkt ? `${Math.round(punkt.x)},${Math.round(punkt.y)}` : "keiner");
+
+      if (punkt) await w.klickPunkt(punkt.x, punkt.y);
+
+      const offen = await w.warteAuf("Boolean(document.getElementById('zh-pacman'))", 3000);
+      await w.pruefe("Klick auf den Kranz startet Pac-Man", offen);
+
+      if (offen) await w.taste("Escape");
+      await w.warte(300);
+    },
+  },
 ];
 
 module.exports = { szenarien };

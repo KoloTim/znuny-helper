@@ -9,6 +9,15 @@
 
   const releases = [
     {
+      version: "1.8.5",
+      items: [
+        "Schnee bleibt nicht mehr stehen: Der Takt nimmt jetzt requestAnimationFrame und wechselt selbst auf einen Timer, wenn der Browser keine Bilder liefert. Zusätzlich startet der Schnee zuerst – ein Fehler in einem anderen Teil der Deko kann ihn nicht mehr verhindern.",
+        "Nachvollziehbar: document.documentElement.dataset.zhXmas zeigt Methode und Bildzahl der Animation.",
+        "Dark Reader: Die Deko schaltet auf eine kontrastreiche Palette um, damit Baum und Adventskranz im Dunkelmodus nicht verwaschen.",
+        "Adventskranz größer (146 px statt 104 px); nur die Zweige nehmen Klicks an, damit die Oberfläche darunter bedienbar bleibt."
+      ]
+    },
+    {
       version: "1.8.4",
       items: [
         "Schnellantwort-Entwurf behält in Firefox die Absätze (vorher wurde alles zu einem Block zusammengezogen)."

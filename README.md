@@ -21,7 +21,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 | Punkt | Beschreibung |
 | --- | --- |
-| Aktuelle Version | 1.8.1 (Stand: 16.11.2026) |
+| Aktuelle Version | 1.8.5 (Stand: 30.11.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | `https://otrs.staff.hsrw/otrs/index.pl*` und `https://otrs.staff.hsrw/otrs/customer.pl*` (Kundenportal) |
@@ -360,7 +360,9 @@ Elf Sounds sind bereits eingebaut. **Voreingestellt ist „Neues Ticket“** –
 
 ## Weihnachtsmodus
 
-Der Weihnachtsmodus ist ein saisonales Schmankerl: Schnee (sechszackige Flocken in drei Tiefen, mit Wind und Maus-Abwehr), eine Girlande mit Lichtern und Kugeln, ein Adventskranz mit vier Kerzen, ein Tannenbaum mit Schneehauben und Geschenken sowie ein vorbeifliegender Schlitten. Der Baum bleibt immer im Bild und schrumpft bei wenig Platz nur leicht. Baum, Girlande und Kranz liegen in einer eigenen Ebene **unter** Znunys Dialogen – Meldungsfenster werden also nicht überdeckt; Schnee und Schlitten bleiben darüber. Die **gesamte** Deko hängt an der Saison: vom 1. November bis zum 25. Dezember ist sie da, ab dem 26. Dezember wird alles abgeräumt – Schnee, Girlande, Kranz, Baum und Schlitten. Der Schalter im Popup bleibt, greift aber nur innerhalb der Saison. Der Adventskranz ist um 25 Grad gedreht (die Kerzen stehen gerade) und zeigt vom 1. November bis zum 25. Dezember; danach ist er weg. Seine Kerzen richten sich nach dem Datum: vor dem ersten Advent keine, dann jede Woche eine mehr.
+Der Weihnachtsmodus ist ein saisonales Schmankerl: Schnee (sechszackige Flocken in drei Tiefen, mit Wind und Maus-Abwehr), eine Girlande mit Lichtern und Kugeln, ein Adventskranz mit vier Kerzen, ein Tannenbaum mit Schneehauben und Geschenken sowie ein vorbeifliegender Schlitten. Der Baum bleibt immer im Bild und schrumpft bei wenig Platz nur leicht. Baum, Girlande und Kranz liegen in einer eigenen Ebene **unter** Znunys Dialogen – Meldungsfenster werden also nicht überdeckt; Schnee und Schlitten bleiben darüber. Die **gesamte** Deko hängt an der Saison: vom 1. November bis zum 25. Dezember ist sie da, ab dem 26. Dezember wird alles abgeräumt – Schnee, Girlande, Kranz, Baum und Schlitten. Der Schalter im Popup bleibt, greift aber nur innerhalb der Saison. Der Adventskranz ist um 25 Grad gedreht (die Kerzen stehen gerade) und zeigt vom 1. November bis zum 25. Dezember; danach ist er weg. Seine Kerzen richten sich nach dem Datum: vor dem ersten Advent keine, dann jede Woche eine mehr. Von ihm nehmen nur die Zweige Klicks an – damit lässt sich die Oberfläche darunter weiter bedienen.
+
+Ist ein Addon für den Dunkelmodus aktiv (etwa **Dark Reader**), schaltet die Deko auf eine kräftigere Palette um: Tannengrün, Kerzen und Kugeln bleiben dadurch erkennbar, statt zu einem stumpfen Graugrün zu verwaschen. Das Umschalten passiert auch, wenn der Dunkelmodus erst später eingeschaltet wird.
 
 **Ein Klick auf den Tannenbaum** öffnet das **HSRW-Pinball**-Minigame mit **vier Levelkarten**: Y-Kreuz, Stern, Zickzack und Tannenbaum. Jede Karte hat nur wenige, große Hindernisse und wird bei jedem Start leicht verschoben und gedreht – kein Durchlauf gleicht dem anderen. Die Pins sind Kapseln im Stil der beiden Y-Striche aus dem HSRW-Logo (Violett-Navy `#2a2250` und Blau `#3c7fd1`), gezeichnet und abgefragt mit derselben Form. Die Kugel rechnet mit fester Schrittweite (240 Hz), damit sie unabhängig von der Bildrate läuft und nicht durch Hindernisse springt.
 

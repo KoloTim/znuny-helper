@@ -9732,6 +9732,25 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       <path d="M12 0 L13.6 9.2 L24 12 L13.6 14.8 L12 24 L10.4 14.8 L0 12 L10.4 9.2 Z"/>
     </svg>`).join("");
 
+  // Erkennt Addons, die die Farben der Seite umschreiben (vor allem Dark
+  // Reader). Deren Spuren sind eindeutig: eigene Stil-Elemente mit der Klasse
+  // "darkreader" oder die Variable --darkreader-neutral-background.
+  function darkReaderAktiv() {
+    const wurzel = document.documentElement;
+    if (!wurzel) return false;
+    if (wurzel.hasAttribute("data-darkreader-scheme")) return true;
+    if (document.querySelector('style.darkreader, style.darkreader--sync, style.darkreader--fallback, meta[name="darkreader"]')) {
+      return true;
+    }
+    try {
+      const wert = getComputedStyle(wurzel).getPropertyValue("--darkreader-neutral-background");
+      if (wert && wert.trim()) return true;
+    } catch (fehler) {
+      // getComputedStyle kann waehrend des Seitenaufbaus kurz scheitern.
+    }
+    return false;
+  }
+
   function addChristmasStyles() {
     addStyle("zh-christmas-style", `
       .zh-xmas-layer {
@@ -9739,13 +9758,19 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         inset: 0;
         pointer-events: none;
         overflow: hidden;
-        contain: strict;
+        /* Frueher "strict": Das schloss auch "size" ein und machte die volle
+           Flaeche in manchen Browsern von der Fenstergroesse abhaengig - der
+           Schnee lag dann in einem 0 hohen Kasten. Layout und Stil zu kapseln
+           reicht, ohne die Groesse zu entkoppeln. */
+        contain: layout style;
       }
       /* Deko (Baum, Girlande, Zweig) liegt UNTER Znunys Dialogen. */
       .zh-xmas-layer--back { z-index: 500; }
       /* Schnee und Schlitten duerfen obenauf liegen. */
       .zh-xmas-layer--front { z-index: 2147483000; }
-      .zh-xmas-layer canvas.zh-xmas-snow { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .zh-xmas-layer canvas.zh-xmas-snow {
+        position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+      }
       .zh-xmas-layer .zh-xmas-glow {
         position: absolute; left: 0; right: 0; top: 0; height: 220px;
         background: radial-gradient(120% 100% at 50% 0%, rgba(255, 196, 120, .22), rgba(255, 196, 120, 0) 70%);
@@ -9788,10 +9813,21 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         100% { transform: translate(116vw, 4px) rotate(-1deg); }
       }
       .zh-xmas-layer .zh-xmas-wreath {
-        position: absolute; top: -2px; right: 8px; width: 104px; height: 104px;
-        pointer-events: auto; cursor: pointer;
+        position: absolute; top: -6px; right: 8px;
+        /* Groesse zentral: der Kranz ist ein SVG mit viewBox, skaliert also
+           verlustfrei. Ueber --zh-xmas-wreath-size laesst er sich anpassen. */
+        width: var(--zh-xmas-wreath-size, 146px);
+        height: var(--zh-xmas-wreath-size, 146px);
+        cursor: pointer;
         filter: drop-shadow(0 6px 10px rgba(0,0,0,.28));
+        /* Nur die Zweige nehmen Klicks an, nicht die leere Mitte: Sonst
+           schluckt der grosse Kranz Klicks auf die Oberflaeche darunter. */
+        pointer-events: none;
       }
+      .zh-xmas-layer .zh-xmas-wreath path,
+      .zh-xmas-layer .zh-xmas-wreath circle,
+      .zh-xmas-layer .zh-xmas-wreath ellipse,
+      .zh-xmas-layer .zh-xmas-wreath polygon { pointer-events: auto; }
       .zh-xmas-layer .zh-xmas-beeren circle { fill: #c0392b; stroke: #7d221a; stroke-width: 1.1; }
       .zh-xmas-layer .zh-xmas-zapfen ellipse { fill: #7a4a24; stroke: #4e2e14; stroke-width: 1.1; }
       .zh-xmas-layer .zh-xmas-zapfen path { fill: none; stroke: #4e2e14; stroke-width: 1.2; opacity: .75; }
@@ -9803,21 +9839,31 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       .zh-xmas-layer .zh-xmas-flamme { opacity: 0; transition: opacity .4s ease; }
       .zh-xmas-layer .zh-xmas-kerze--an .zh-xmas-flamme { opacity: 1; }
       .zh-xmas-layer .zh-xmas-kerze--an .zh-xmas-kerzenglut { opacity: .22; }
+      /* Dark Reader und aehnliche Addons schreiben die Farben der Seite um.
+         Aus Tannengruen wird dabei ein stumpfes Graugruen, aus Kerzenwachs ein
+         grauer Fleck. Diese Palette ist bewusst kraeftiger und kontrastreicher:
+         Sie bleibt nach dem Umschreiben lesbar, statt zu verschwimmen. */
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-green { fill: #2f9a5e; stroke: #04170e; stroke-width: 2; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-trunk { fill: #9a6537; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-snow { fill: #eef7ff; opacity: 1; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-star { fill: #ffd76a; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-tree-light { fill: #fff4c8; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wire { stroke: #f3cf82; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wire-shadow { stroke: #201206; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-sprig path { stroke: #45c983; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-beeren circle { fill: #ff5f4d; stroke: #7d1a12; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-zapfen ellipse { fill: #c2803f; stroke: #3d2210; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wachs { fill: #fff8e8; stroke: #b3a184; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-wachs-top { fill: #ffffff; stroke: #b3a184; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-docht { stroke: #3a2a18; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-holly-fill { fill: #45c983; stroke: #04170e; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-holly-berries circle { fill: #ff5f4d; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-mistlestem { stroke: #45c983; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-mistleaf { fill: #45c983; stroke: #04170e; }
+      .zh-xmas-layer.zh-xmas-darkreader .zh-xmas-glow {
+        background: radial-gradient(120% 100% at 50% 0%, rgba(80, 46, 10, .5), rgba(80, 46, 10, 0) 70%);
+      }
       .zh-xmas-layer .zh-xmas-mistleberry-shine,\n      .zh-xmas-layer .zh-xmas-mistleberry-shines circle { fill: rgba(255,255,255,.85); }
-      .zh-xmas-layer .zh-xmas-thread { stroke: #d9c48a; stroke-width: 1.2; }
-      .zh-xmas-layer .zh-xmas-fly {
-        position: absolute; top: 7%; left: 0; width: 700px; height: 276px;
-        will-change: transform;
-        filter: drop-shadow(0 12px 18px rgba(0,0,0,.16));
-      }
-      .zh-xmas-layer .zh-xmas-fly--go { animation: zh-xmas-fly-across 7s linear forwards; }
-      @keyframes zh-xmas-fly-across {
-        0%   { transform: translate(-660px, 0) rotate(-2deg); }
-        20%  { transform: translate(12vw, -28px) rotate(1deg); }
-        45%  { transform: translate(42vw, 16px) rotate(-1deg); }
-        70%  { transform: translate(70vw, -18px) rotate(1.5deg); }
-        100% { transform: translate(116vw, 4px) rotate(-1deg); }
-      }
       .zh-xmas-layer .zh-xmas-mistletoe {
         position: absolute; top: -8px; right: -4px; width: 132px; height: 111px;
         transform: scaleX(-1);
@@ -9961,30 +10007,85 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return sprite;
   }
 
-  // Einheitlicher Takt fuer Animationen. requestAnimationFrame liefert im
-  // Inhaltsskript nicht in jedem Browser Frames - der Schnee stand dann
-  // still. Deshalb laeuft alles ueber einen Timer mit rund 16 ms; in einem
-  // versteckten Tab wird nichts gezeichnet.
+  // Einheitlicher Takt fuer Animationen.
+  //
+  // Warum nicht einfach requestAnimationFrame? In manchen Browsern liefert rAF
+  // im Inhaltsskript keine Bilder - dann stand der Schnee still. Warum nicht
+  // einfach ein Timer? Manche Browser drosseln Timer aggressiver als noetig.
+  // Deshalb beides: rAF zuerst, und wenn nach 600 ms kaum Bilder kamen, wird
+  // dauerhaft auf den Timer umgeschaltet. Der Takt stirbt ausserdem nicht mehr
+  // an einem einzelnen Fehler - frueher blieb die Animation nach der ersten
+  // Ausnahme fuer immer stehen.
   function starteTakt(zeichnet) {
-    let laeuft = true;
-    let timer = 0;
-    const ticken = () => {
-      if (!laeuft) return;
-      if (!document.hidden) {
-        try {
-          zeichnet(performance.now());
-        } catch (fehler) {
-          console.warn("Znuny Helper: Animation gestoppt:", fehler);
+    let beendet = false;
+    let methode = "raf";
+    let rafId = 0;
+    let timerId = 0;
+    let waechter = 0;
+    let bilder = 0;
+    let fehler = 0;
+
+    // Nach aussen sichtbar: document.documentElement.dataset.zhXmas
+    // Format "methode:bilder:fehler" - damit laesst sich in jedem Browser in
+    // wenigen Sekunden pruefen, ob der Takt laeuft.
+    const melde = () => {
+      const wurzel = document.documentElement;
+      if (wurzel) wurzel.dataset.zhXmas = `${methode}:${bilder}:${fehler}`;
+    };
+
+    const stoppen = () => {
+      beendet = true;
+      window.clearTimeout(timerId);
+      window.clearTimeout(waechter);
+      window.cancelAnimationFrame?.(rafId);
+      melde();
+    };
+
+    const zeichne = (zeit) => {
+      if (beendet) return;
+      try {
+        zeichnet(zeit);
+        bilder += 1;
+      } catch (problem) {
+        fehler += 1;
+        if (fehler === 1) console.warn("Znuny Helper: Animationsbild fehlgeschlagen:", problem);
+        if (fehler > 40) {
+          console.warn("Znuny Helper: Animation nach zu vielen Fehlern beendet.");
+          stoppen();
           return;
         }
       }
-      timer = window.setTimeout(ticken, 16);
+      if (fehler || bilder % 15 === 0) melde();
     };
-    ticken();
-    return () => {
-      laeuft = false;
-      window.clearTimeout(timer);
+
+    const rafSchleife = (zeit) => {
+      if (beendet || methode !== "raf") return;
+      zeichne(zeit);
+      if (!beendet && methode === "raf") rafId = window.requestAnimationFrame(rafSchleife);
     };
+
+    const timerSchleife = () => {
+      if (beendet) return;
+      if (!document.hidden) zeichne(performance.now());
+      timerId = window.setTimeout(timerSchleife, 16);
+    };
+
+    melde();
+    rafId = window.requestAnimationFrame(rafSchleife);
+
+    waechter = window.setTimeout(() => {
+      if (beendet || methode !== "raf") return;
+      if (bilder >= 8) return;
+      window.cancelAnimationFrame?.(rafId);
+      methode = "timer";
+      melde();
+      console.info(
+        "Znuny Helper: Animation laeuft ueber Timer - requestAnimationFrame lieferte keine Bilder."
+      );
+      timerSchleife();
+    }, 600);
+
+    return stoppen;
   }
 
   function startChristmasSnow(canvas) {
@@ -11795,6 +11896,21 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     document.body.appendChild(hintergrund);
     document.body.appendChild(overlay);
 
+    // Der Schnee startet ab jetzt zuerst und eigenstaendig. Frueher hing er am
+    // Ende des Aufbaus: Ein Fehler in einem anderen Teil (Girlande, Spiele,
+    // Platzpruefung) verhinderte ihn dann - in manchen Browsern blieb die
+    // Leinwand deshalb fuer immer still, ohne sichtbare Ursache.
+    christmasCleanupFns = [];
+    const starteTeil = (name, starte) => {
+      try {
+        const aufraeumen = starte();
+        if (typeof aufraeumen === "function") christmasCleanupFns.push(aufraeumen);
+      } catch (fehler) {
+        console.warn(`Znuny Helper: ${name} konnte nicht starten:`, fehler);
+      }
+    };
+    starteTeil("Schnee", () => startChristmasSnow(overlay.querySelector("canvas.zh-xmas-snow")));
+
     // Der Adventskranz versteckt das Spiel: ein Klick startet Pac-Man.
     const kranz = hintergrund.querySelector(".zh-xmas-wreath");
     const kranzAnklicken = () => {
@@ -11862,22 +11978,50 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     window.setTimeout(pruefePlatz, 1200);
     window.setTimeout(pruefePlatz, 3000);
 
-    christmasCleanupFns = [
-      startChristmasSnow(overlay.querySelector("canvas.zh-xmas-snow")),
-      startChristmasFlyover(overlay),
-      startChristmasMagnet(overlay),
-      () => {
-        window.clearTimeout(garlandTimer);
-        window.removeEventListener("resize", onGarlandResize);
-      },
-      () => {
-        window.clearTimeout(baumTimer);
-        kranz?.removeEventListener("click", kranzAnklicken);
-        baum?.removeEventListener("click", baumAnklicken);
-        baumAnim?.remove();
-        disablePinball();
-      }
-    ];
+    // Dark Reader laesst sich jederzeit ein- und ausschalten. Statt einmal beim
+    // Aufbau zu pruefen, wird die Deko-Palette bei Aenderungen nachgezogen.
+    const setzeDarkReaderPalette = () => {
+      const aktiv = darkReaderAktiv();
+      hintergrund.classList.toggle("zh-xmas-darkreader", aktiv);
+      overlay.classList.toggle("zh-xmas-darkreader", aktiv);
+    };
+    setzeDarkReaderPalette();
+
+    let darkReaderTimer = 0;
+    const beobachteDarkReader = () => {
+      window.clearTimeout(darkReaderTimer);
+      darkReaderTimer = window.setTimeout(setzeDarkReaderPalette, 250);
+    };
+    const darkReaderBeobachter = new MutationObserver(beobachteDarkReader);
+    try {
+      darkReaderBeobachter.observe(document.head, { childList: true });
+      darkReaderBeobachter.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-darkreader-scheme", "class", "style"]
+      });
+    } catch (fehler) {
+      console.warn("Znuny Helper: Dunkelmodus-Beobachtung nicht moeglich:", fehler);
+    }
+
+    // Jede weitere Teilfunktion einzeln absichern (siehe starteTeil oben).
+    starteTeil("Schlittenflug", () => startChristmasFlyover(overlay));
+    starteTeil("Geschenke", () => startChristmasMagnet(overlay));
+
+    christmasCleanupFns.push(() => {
+      window.clearTimeout(darkReaderTimer);
+      darkReaderBeobachter.disconnect();
+    });
+    christmasCleanupFns.push(() => {
+      window.clearTimeout(garlandTimer);
+      window.removeEventListener("resize", onGarlandResize);
+    });
+    christmasCleanupFns.push(() => {
+      window.clearTimeout(baumTimer);
+      kranz?.removeEventListener("click", kranzAnklicken);
+      baum?.removeEventListener("click", baumAnklicken);
+      baumAnim?.remove();
+      disablePinball();
+    });
   }
 
   // Das Znuny-Zeichen ist selbst ein Pac-Man: dreimal darauf klicken startet

@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.8.5] – 2026-11-30
+
+### Fixed
+- **Schnee stand in anderen Browsern weiterhin still.** 1.8.3 hatte die Animation von `requestAnimationFrame` auf einen Timer umgestellt – damit war eine Ursache behoben, aber nicht alle. Der Takt ist jetzt zweigleisig: Er läuft mit `requestAnimationFrame` und schaltet nach 600 ms **selbst** auf einen Timer um, wenn der Browser zu wenige Bilder liefert. Beide Wege sind abgedeckt, ohne dass eine Einstellung nötig ist.
+- **Ein einzelner Fehler konnte die Animation dauerhaft anhalten.** Bisher beendete die erste Ausnahme im Zeichenschritt den Takt für immer. Jetzt wird der Fehler gezählt: Ein Ausrutscher wird übersprungen, erst nach 40 Fehlern wird abgebrochen – mit einer Meldung in der Konsole.
+- **Der Schnee hing am Ende des Aufbaus.** Er wurde zuletzt gestartet; ein Fehler in Girlande, Spielen oder Platzprüfung verhinderte ihn dann komplett. Jetzt startet er **zuerst**, und jeder weitere Teil (Schlitten, Geschenke) läuft in einem eigenen `try`/`catch`. Fällt ein Teil aus, bleibt der Rest der Deko stehen.
+- **`contain: strict` auf der Deko-Ebene entfernt.** Das schloss `contain: size` ein und konnte die volle Fläche in manchen Browsern von der Fenstergröße abkoppeln – die Schnee-Leinwand lag dann in einem 0 hohen Kasten. Jetzt `contain: layout style`.
+
+### Added
+- **Selbstdiagnose für Animationen:** `document.documentElement.dataset.zhXmas` enthält `methode:bilder:fehler` (z. B. `raf:120:0` oder `timer:95:0`). Steht der Wert still oder fehlt er, lässt sich in Sekunden sagen, ob der Takt läuft und über welchen Weg. Bei Umstellung auf den Timer erscheint zusätzlich ein Hinweis in der Konsole.
+
+### Changed
+- **Dark Reader: eigene Palette für die Weihnachtsdeko.** Dark Reader schreibt die Farben der Seite um; aus Tannengrün wurde dabei ein stumpfes Graugrün, Kerzen und Kugeln verschwammen. Das Addon erkennt Dark Reader (eigene Stil-Elemente, `data-darkreader-scheme`, `--darkreader-neutral-background`), beobachtet das Ein- und Ausschalten und schaltet auf eine kräftigere, kontrastreichere Palette um – samt passendem Lichtschein.
+- **Adventskranz größer:** 146 px statt 104 px (über `--zh-xmas-wreath-size` anpassbar). Damit er dabei keine Klicks auf die Znuny-Oberfläche schluckt, nehmen nur noch die Zweige selbst Klicks an, nicht die leere Mitte.
+- **Doppelte CSS-Regeln in der Weihnachtsdeko entfernt** (`zh-xmas-fly`, `zh-xmas-thread` und die Keyframes waren zweimal definiert).
+
 ## [1.8.4] – 2026-11-19
 
 ### Fixed

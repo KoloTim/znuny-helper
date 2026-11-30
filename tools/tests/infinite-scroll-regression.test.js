@@ -1734,11 +1734,39 @@ check("Entfernter Zeitraum bleibt weg",
 check("Zeitraum-Knoepfe heben den Merker auf",
   source.includes("delete activeForm.dataset.zhSearchRangeRemoved"),
   true);
-check("Animationen laufen ohne requestAnimationFrame",
-  source.includes("function starteTakt") && !/window\.requestAnimationFrame\(/.test(source),
+// Seit 1.8.5 ist der Takt zweigleisig: rAF zuerst, Timer als Rueckfall. Die
+// frueher hier geprueften Aussagen ("gar kein rAF") waren zu eng - sie haben
+// die Ursache von 1.8.3 festgehalten, aber eine zweite uebersehen.
+check("Takt kennt beide Antriebe (rAF und Timer)",
+  source.includes("function starteTakt") &&
+    /window\.requestAnimationFrame\(rafSchleife\)/.test(source) &&
+    /window\.setTimeout\(timerSchleife, 16\)/.test(source),
+  true);
+check("Takt schaltet selbst auf den Timer um",
+  source.includes('methode = "timer"') && source.includes("bilder >= 8"),
+  true);
+check("Takt stirbt nicht an einem einzelnen Fehler",
+  /catch \(problem\)/.test(source) && source.includes("fehler > 40"),
+  true);
+check("Takt veroeffentlicht seinen Zustand",
+  source.includes("dataset.zhXmas"),
+  true);
+check("Schnee startet vor dem uebrigen Schmuck",
+  source.indexOf('starteTeil("Schnee"') > -1 &&
+    source.indexOf('starteTeil("Schnee"') < source.indexOf('starteTeil("Schlittenflug"'),
   true);
 check("Takt zeichnet nicht im Hintergrund-Tab",
   /if \(!document\.hidden\)/.test(source),
+  true);
+check("Deko erkennt Dark Reader",
+  source.includes("function darkReaderAktiv") &&
+    source.includes('data-darkreader-scheme') &&
+    source.includes("zh-xmas-darkreader"),
+  true);
+check("Adventskranz nimmt nur an den Zweigen Klicks an",
+  source.includes("--zh-xmas-wreath-size") &&
+    /\.zh-xmas-layer \.zh-xmas-wreath \{[\s\S]{0,900}pointer-events: none/.test(source) &&
+    /\.zh-xmas-wreath polygon \{[^}]*pointer-events: auto/.test(source),
   true);
 
 console.log("\n39) Entwurf: Absaetze bleiben erhalten");

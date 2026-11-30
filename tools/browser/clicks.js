@@ -137,6 +137,27 @@ function macheWerkzeuge(connection, page, optionen) {
       await schlafe(120);
     },
 
+    /** Echter Mausklick auf eine Bildschirmposition (Pixel). */
+    async klickPunkt(x, y) {
+      protokoll.push(`Klick auf Punkt ${Math.round(x)},${Math.round(y)}`);
+      await connection.send(
+        "Input.dispatchMouseEvent",
+        { type: "mouseMoved", x, y, button: "none" },
+        page.sessionId
+      );
+      await connection.send(
+        "Input.dispatchMouseEvent",
+        { type: "mousePressed", x, y, button: "left", clickCount: 1 },
+        page.sessionId
+      );
+      await connection.send(
+        "Input.dispatchMouseEvent",
+        { type: "mouseReleased", x, y, button: "left", clickCount: 1 },
+        page.sessionId
+      );
+      await schlafe(120);
+    },
+
     async klickText(selektor, text) {
       return werkzeuge.klick(selektor, text);
     },
@@ -234,6 +255,32 @@ async function fahreSzenario(connection, index, szenario, optionen) {
         page.sessionId,
         path.join(optionen.aufzeichnen, szenario.name)
       );
+    }
+
+    // Szenarien mit "datum" bekommen eine feste Uhr - sonst haengen sie an der
+    // Jahreszeit (der Weihnachtsmodus laeuft nur von November bis 25. Dezember).
+    // Die Uhr muss in der Welt der Erweiterung stehen, weil Content-Scripts
+    // eigene Built-ins haben; dort heisst die Welt wie die Erweiterung.
+    if (szenario.datum) {
+      const quelle = `(() => {
+        const fest = new Date(${JSON.stringify(szenario.datum)}).getTime();
+        const Echt = Date;
+        function Gestellt(...werte) {
+          return werte.length ? new Echt(...werte) : new Echt(fest);
+        }
+        Gestellt.prototype = Echt.prototype;
+        Gestellt.now = () => fest;
+        Gestellt.parse = Echt.parse;
+        Gestellt.UTC = Echt.UTC;
+        window.Date = Gestellt;
+      })();`;
+      const ziele = [{ source: quelle }];
+      if (optionen.extensionId) ziele.push({ source: quelle, worldName: optionen.extensionId });
+      for (const angaben of ziele) {
+        await connection
+          .send("Page.addScriptToEvaluateOnNewDocument", angaben, page.sessionId)
+          .catch(() => {});
+      }
     }
 
     await page.goto(seite.url, { settleMs: 1800, timeoutMs: 30000 });
@@ -356,6 +403,7 @@ async function main() {
 
   try {
     const id = await loadExtension(connection, path.join(REPO_ROOT, "znuny-helper-extension"));
+    optionen.extensionId = id;
     console.log(`Chrome ${chrome.version["Browser"]} - Erweiterung ${id}`);
     console.log("Waechter aktiv: schreibende Anfragen gesperrt, Formulare abgefangen, neue Tabs geschlossen.");
     if (optionen.live) console.log("LIVE: echte Znuny-Seiten (SSO) - nur lesend, Waechter unveraendert aktiv.");
