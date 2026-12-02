@@ -138,8 +138,75 @@ function macheWerkzeuge(connection, page, optionen) {
       await schlafe(120);
     },
 
-    /** Maus nur bewegen (ohne Klick) - fuer Effekte, die am Zeiger haengen. */
-    async bewegeMaus(x, y) {
+    /**
+     * Pac-Man bedienen.
+     *   inPacman("starten")  oeffnet das Spiel ueber den Adventskranz und klickt "Los"
+     *   inPacman("spielen", { richtung, dauerMs })  steuert und liest die Zaehler
+     */
+    async inPacman(aktion, optionen = {}) {
+      const vorhanden = () => page.evaluate(`Boolean(document.getElementById('zh-pacman'))`);
+
+      if (aktion === "starten") {
+        if (!(await vorhanden())) {
+          // Der Kranz nimmt nur an bemalten Stellen Klicks an.
+          const punkt = await page.evaluate(`(() => {
+            const teile = [...document.querySelectorAll(
+              '.zh-xmas-wreath ellipse, .zh-xmas-wreath path, .zh-xmas-wreath polygon, .zh-xmas-wreath circle'
+            )];
+            for (const teil of teile) {
+              const r = teil.getBoundingClientRect();
+              const x = r.left + r.width / 2;
+              const y = r.top + r.height / 2;
+              if (x < 4 || y < 4 || x > innerWidth - 4 || y > innerHeight - 4) continue;
+              const treffer = document.elementFromPoint(x, y);
+              if (treffer && treffer.closest && treffer.closest('.zh-xmas-wreath')) return { x, y };
+            }
+            return null;
+          })()`);
+          if (!punkt) throw new Error("Adventskranz nicht klickbar (Saison aktiv?)");
+          await werkzeuge.klickPunkt(punkt.x, punkt.y);
+        }
+
+        const offen = await werkzeuge.warteAuf(
+          "Boolean(document.getElementById('zh-pacman'))",
+          3000
+        );
+        if (!offen) throw new Error("Pac-Man oeffnete sich nicht");
+
+        const hatStart = await page.evaluate(
+          `Boolean(document.getElementById('zh-pac-start'))`
+        );
+        if (hatStart) {
+          await werkzeuge.klick("#zh-pac-start");
+          await werkzeuge.warteAuf(
+            `document.getElementById('zh-pac-intro')?.hidden === true`,
+            3000
+          );
+        }
+        return true;
+      }
+
+      if (aktion === "spielen") {
+        const { richtung = "ArrowRight", dauerMs = 2000 } = optionen;
+        await werkzeuge.taste(richtung);
+        await schlafe(dauerMs);
+        const roh = await page.evaluate(
+          `document.getElementById('zh-pacman')?.dataset.zhPac || ''`
+        );
+        const [stufe, pac, geist, pacTakt, geistTakt] = String(roh).split("|");
+        return {
+          stufe: stufe || "",
+          pac: Number(pac) || 0,
+          geist: Number(geist) || 0,
+          pacTakt: Number(pacTakt) || 0,
+          geistTakt: Number(geistTakt) || 0
+        };
+      }
+
+      throw new Error(`Unbekannte Pac-Man-Aktion: ${aktion}`);
+    },
+
+    /** Maus nur bewegen (ohne Klick) - fuer Effekte, die am Zeiger haengen. */    async bewegeMaus(x, y) {
       await connection.send(
         "Input.dispatchMouseEvent",
         { type: "mouseMoved", x, y, button: "none" },

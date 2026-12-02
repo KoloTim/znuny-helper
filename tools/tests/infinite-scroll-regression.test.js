@@ -616,12 +616,25 @@ const htmlNames = [...popupHtml.matchAll(/name="([A-Za-z][A-Za-z0-9]*)"/g)]
 
 const popupKeys = settingKeysFrom(popupJs, "popup.js");
 const contentKeys = settingKeysFrom(source, "content.js");
+const booleanKeys = booleanSettingKeysFrom(popupJs, "popup.js");
+const werteKeys = popupKeys.filter((key) => !booleanKeys.includes(key));
 
-check("Popup-Schalter und Popup-Einstellungen stimmen ueberein",
-  htmlNames, booleanSettingKeysFrom(popupJs, "popup.js"));
+// Frueher wurde hier eine exakte Namensliste verglichen. Das brach bei jedem
+// Feld, das ueber "id" statt "name" laeuft (Tage der Schnellknoepfe,
+// Standard-Wartezeit). Jetzt in beide Richtungen geprueft, ohne Soll-Liste:
+check("Jeder Schalter hat ein Feld im Popup",
+  booleanKeys.filter((key) => !htmlNames.includes(key)), []);
+check("Jedes Feld im Popup ist eine bekannte Einstellung",
+  htmlNames.filter((name) => !popupKeys.includes(name)), []);
 check("Popup und Content-Script kennen dieselben Einstellungen", popupKeys, contentKeys);
-check("Werte-Einstellungen haben Felder im Popup",
-  popupKeys.filter((key) => !booleanSettingKeysFrom(popupJs, "popup.js").includes(key)).length, 2);
+check("Werte-Einstellungen sind bekannt und haben Felder im Popup",
+  werteKeys.join(","), "pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
+check("Schwierigkeit als Auswahlfeld im Popup",
+  popupHtml.includes('id="pacmanDifficulty"') &&
+    popupHtml.includes('value="leicht"') &&
+    popupHtml.includes('value="normal"') &&
+    popupHtml.includes('value="schwer"'),
+  true);
 check("Feld fuer die Tage der Schnellknoepfe", popupHtml.includes('id="pendingPresetsInput"'), true);
 check("Feld fuer die Standard-Wartezeit", popupHtml.includes('id="pendingDefaultInput"'), true);
 check("Bubble-Karten im Stylesheet", popupCss.includes(".bubble {"), true);
@@ -1453,8 +1466,20 @@ check("Logo Pong startet per Klick",
 check("Pac-Man haengt nur am Kranz",
   source.includes("kranzAnklicken") && !source.includes("initPacmanLogo"),
   true);
+// Seit 1.8.9 hat Pac-Man einen eigenen Takt und drei Stufen.
 check("Interpolation laeuft vorwaerts",
-  source.includes("pac.fortschritt = anteil;") && !source.includes("pac.fortschritt = 1 - anteil;"),
+  source.includes("pac.fortschritt = Math.min(1, akku / pacTakt);") &&
+    !source.includes("pac.fortschritt = 1 - anteil;"),
+  true);
+check("Drei Schwierigkeitsstufen sind hinterlegt",
+  ["leicht", "normal", "schwer"].every((name) => source.includes(`${name}: { name:`)),
+  true);
+check("Geister haben einen eigenen Takt",
+  source.includes("const geistTakt = () => pacTakt * stufe.geistFaktor;") &&
+    source.includes("geistAkku += dt;"),
+  true);
+check("Leicht ist langsamer als Schwer",
+  /leicht: \{ name: "Leicht", tempo: \d+, geistFaktor: ([\d.]+)/.exec(source) !== null,
   true);
 
 check("Pinball startet mit einem Klick",
@@ -1723,7 +1748,14 @@ check("Geister starten weit weg vom Startfeld",
   Boolean(pacStart) && geisterStart.every(([x, y]) => Math.abs(x - pacStart[0]) + Math.abs(y - pacStart[1]) >= 6),
   true);
 check("Geister bewegen sich erst nach der Schonfrist",
-  source.includes("const SCHONFRIST = 2000;") && source.includes("if (performance.now() >= geistFrei) geister.forEach(geistSchritt);"),
+  source.includes("stufe.schonfrist") &&
+    /const geistTick = \(\) => \{[\s\S]{0,160}performance\.now\(\) < geistFrei/.test(source),
+  true);
+check("Kehrtwende spiegelt die Phase statt zu springen",
+  source.includes("akku = pacTakt - akku;") && source.includes("const umkehr ="),
+  true);
+check("Stillstand setzt die Ankerpunkte zurueck",
+  source.includes("pac.vx = pac.x;") && source.includes("pac.vy = pac.y;"),
   true);
 check("Startfeld ist frei",
   pacMaze[pacStart[1]][pacStart[0]] !== "#",

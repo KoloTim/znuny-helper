@@ -59,7 +59,8 @@
     quickReply: true,
     directArticleActions: true,
     christmasMode: true,
-    minigames: true
+    minigames: true,
+    pacmanDifficulty: "normal"
   };
 
   const BUILTIN_TICKET_SOUNDS = [
@@ -11569,7 +11570,8 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       </div>
       <canvas id="zh-pac-board" width="${spalten * K}" height="${zeilen * K}"></canvas>
       <div class="zh-pac-hint">
-        <b>Pfeiltasten</b> oder <b>WASD</b> steuern &middot; <b>Esc</b> beendet
+        <b>Pfeiltasten</b> oder <b>WASD</b> steuern &middot; <b>Esc</b> beendet &middot;
+        <span id="zh-pac-stufe"></span>
       </div>
       <button class="zh-pac-close" id="zh-pac-close" title="Schlie\u00dfen">\u00d7</button>
       <div class="zh-pac-intro" id="zh-pac-intro">
@@ -11606,13 +11608,37 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     let geister = [];
     let timer = 0;
     let akku = 0;
+    let geistAkku = 0;
     let angstZeit = 0;
     let letzteZeit = 0;
-    let pacTakt = 145;
+
+    // Drei Schwierigkeitsstufen. geistFaktor > 1 bedeutet: Ein Geist braucht
+    // laenger fuer eine Kachel als Pac-Man, ist also langsamer. Vorher liefen
+    // beide im selben Takt - und weil Geister in jedem Takt ziehen, Pac-Man aber
+    // bei einer Wand einen Takt verliert, wirkten sie schneller als er.
+    const STUFEN = {
+      leicht: { name: "Leicht", tempo: 168, geistFaktor: 1.7, zufall: 0.42, schonfrist: 3500 },
+      normal: { name: "Normal", tempo: 145, geistFaktor: 1.15, zufall: 0.22, schonfrist: 2000 },
+      schwer: { name: "Schwer", tempo: 128, geistFaktor: 0.95, zufall: 0.08, schonfrist: 1200 }
+    };
+    const stufe = STUFEN[settings.pacmanDifficulty] || STUFEN.normal;
+    const geistTakt = () => pacTakt * stufe.geistFaktor;
+
+    // Schwierigkeit sichtbar machen, damit niemand raetselt, warum die Geister
+    // unterschiedlich schnell sind.
+    const stufenAnzeige = host.querySelector("#zh-pac-stufe");
+    if (stufenAnzeige) stufenAnzeige.textContent = `Schwierigkeit: ${stufe.name}`;
+
+    let pacTakt = stufe.tempo;
     let mundPhase = 0;
+    // Zaehler fuer die Ferndiagnose: Wie viele Zuege hatten Pac-Man und die
+    // Geister in derselben Zeit? Damit laesst sich die Geschwindigkeit messen,
+    // statt sie zu schaetzen.
+    let pacZuege = 0;
+    let geistZuege = 0;
+    let letzteMeldung = 0;
     // Bis zu diesem Zeitpunkt bleiben die Geister stehen (Schonfrist).
     let geistFrei = 0;
-    const SCHONFRIST = 2000;
 
     const startFeld = { x: 9, y: 7 };
     // Geister starten in den Ecken - weit weg vom Startfeld. Vorher standen
@@ -11655,7 +11681,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         start: { x: g.x, y: g.y }
       }));
       angstZeit = 0;
-      geistFrei = performance.now() + SCHONFRIST;
+      akku = 0;
+      geistAkku = 0;
+      geistFrei = performance.now() + stufe.schonfrist;
       levelAnzeige.textContent = `Level ${level}`;
       ziehe();
     };
@@ -11679,7 +11707,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         g.fortschritt = 1;
       });
       angstZeit = 0;
-      geistFrei = performance.now() + SCHONFRIST;
+      akku = 0;
+      geistAkku = 0;
+      geistFrei = performance.now() + stufe.schonfrist;
     };
 
     const aktualisiereAnzeige = () => {
@@ -11688,6 +11718,30 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
 
     const pacSchritt = () => {
+      // Kehrtwende mitten in der Bewegung: Die Ankerpunkte werden getauscht und
+      // die Phase gespiegelt. Ohne das sprang Pac-Man erst sichtbar bis zur
+      // naechsten Kachel und lief dann zurueck - das war das "hakelige"
+      // Verhalten beim Steuern.
+      const umkehr =
+        pac.wunsch &&
+        (pac.dx || pac.dy) &&
+        pac.wunsch[0] === -pac.dx &&
+        pac.wunsch[1] === -pac.dy;
+
+      if (umkehr) {
+        const altX = pac.vx;
+        const altY = pac.vy;
+        pac.vx = pac.x;
+        pac.vy = pac.y;
+        pac.x = altX;
+        pac.y = altY;
+        [pac.dx, pac.dy] = pac.wunsch;
+        pac.wunsch = null;
+        akku = pacTakt - akku;
+        pac.fortschritt = Math.min(1, akku / pacTakt);
+        return;
+      }
+
       if (pac.wunsch && frei(pac.x + pac.wunsch[0], pac.y + pac.wunsch[1])) {
         [pac.dx, pac.dy] = pac.wunsch;
         pac.wunsch = null;
@@ -11695,6 +11749,12 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       if (!frei(pac.x + pac.dx, pac.y + pac.dy)) {
         pac.dx = 0;
         pac.dy = 0;
+        // Steht Pac-Man, muessen die Bezugspunkte mitwandern - sonst
+        // interpolierte die Darstellung von der alten Kachel zur aktuellen und
+        // er rutschte bei jedem Takt ein Stueck zurueck.
+        pac.vx = pac.x;
+        pac.vy = pac.y;
+        pac.fortschritt = 1;
         return;
       }
       pac.vx = pac.x;
@@ -11728,12 +11788,17 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         [0, -1]
       ].filter(([dx, dy]) => frei(g.x + dx, g.y + dy));
 
-      if (!richtungen.length) return;
+      if (!richtungen.length) {
+        g.vx = g.x;
+        g.vy = g.y;
+        g.fortschritt = 1;
+        return;
+      }
       const ohneUmkehr = richtungen.filter(([dx, dy]) => !(dx === -g.dx && dy === -g.dy && (g.dx || g.dy)));
       const auswahl = ohneUmkehr.length ? ohneUmkehr : richtungen;
 
       let beste = auswahl[0];
-      if (Math.random() < 0.22) {
+      if (Math.random() < stufe.zufall) {
         beste = auswahl[Math.floor(Math.random() * auswahl.length)];
       } else {
         let besterWert = Infinity;
@@ -11785,7 +11850,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
           punkte = 0;
           level = 1;
           leben = 3;
-          pacTakt = 145;
+          pacTakt = stufe.tempo;
           aktualisiereAnzeige();
           aufbau();
           spielLaeuft = true;
@@ -11796,11 +11861,19 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       zuruecksetzen();
     };
 
-    const schritt = () => {
+    // Pac-Man und die Geister haben je einen eigenen Takt: Der Spieler zieht
+    // alle pacTakt-Millisekunden, die Geister alle geistTakt-Millisekunden.
+    // Damit ist die Geistergeschwindigkeit eine echte Einstellung und nicht
+    // mehr vom Zufall abhaengig, ob Pac-Man gerade an einer Wand steht.
+    const pacTick = () => {
       pacSchritt();
-      if (performance.now() >= geistFrei) geister.forEach(geistSchritt);
-      treffer();
-      if (angstZeit > 0) angstZeit = Math.max(0, angstZeit - pacTakt);
+      pacZuege += 1;
+    };
+
+    const geistTick = () => {
+      if (performance.now() < geistFrei) return;
+      geister.forEach(geistSchritt);
+      geistZuege += 1;
     };
 
     const position = (figur) => {
@@ -11927,16 +12000,45 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         akku += dt;
         while (akku >= pacTakt) {
           akku -= pacTakt;
-          schritt();
+          pacTick();
         }
+
+        // Geister im eigenen Takt. Waehrend der Schonfrist wird nichts
+        // aufgestaut, sonst waeren sie nach dem Start doppelt schnell.
+        const taktGeist = geistTakt();
+        if (performance.now() >= geistFrei) {
+          geistAkku += dt;
+          while (geistAkku >= taktGeist) {
+            geistAkku -= taktGeist;
+            geistTick();
+          }
+        } else {
+          geistAkku = 0;
+        }
+
+        if (angstZeit > 0) angstZeit = Math.max(0, angstZeit - dt);
+        treffer();
+
         // Fortschritt der Figuren fuer die weiche Darstellung
         // 0 = vorherige Kachel, 1 = aktuelle. Vorher lief der Wert rueckwaerts,
         // dadurch sprangen Pac-Man und die Geister in jedem Takt hin und zurueck.
-        const anteil = Math.min(1, akku / pacTakt);
-        pac.fortschritt = anteil;
+        pac.fortschritt = Math.min(1, akku / pacTakt);
+        const anteilGeist = Math.min(1, geistAkku / taktGeist);
         geister.forEach((g) => {
-          g.fortschritt = anteil;
+          g.fortschritt = anteilGeist;
         });
+
+        // Alle 400 ms den Zustand veroeffentlichen (Ferndiagnose/Test).
+        if (jetzt - letzteMeldung > 400) {
+          letzteMeldung = jetzt;
+          host.dataset.zhPac = [
+            stufe.name,
+            pacZuege,
+            geistZuege,
+            Math.round(pacTakt),
+            Math.round(geistTakt())
+          ].join("|");
+        }
       }
 
       ziehe();
@@ -11979,7 +12081,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       spielLaeuft = true;
       letzteZeit = performance.now();
       akku = 0;
-      geistFrei = performance.now() + SCHONFRIST;
+      geistFrei = performance.now() + stufe.schonfrist;
     });
 
     window.addEventListener("keydown", aufTaste);

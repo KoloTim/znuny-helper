@@ -368,6 +368,52 @@ const szenarien = [
   },
 
   {
+    name: "pacman-normal",
+    seite: "agent-uebersicht",
+    beschreibung: "Pac-Man auf Normal: Geister ziehen seltener als der Spieler",
+    datum: "2026-12-10T12:00:00",
+    einstellungen: { minigames: true, pacmanDifficulty: "normal" },
+    schritte: async (w) => {
+      await w.inPacman("starten");
+      const zahlen = await w.inPacman("spielen", { richtung: "ArrowRight", dauerMs: 3000 });
+      await w.pruefe("Pac-Man hat sich bewegt", zahlen.pac > 0, `${zahlen.pac} Zuege`);
+      await w.pruefe("Geister bewegen sich", zahlen.geist > 0, `${zahlen.geist} Zuege`);
+
+      // Das Taktverhaeltnis ist die Geschwindigkeit: groesserer Takt = langsamer.
+      const verhaeltnis = zahlen.geistTakt / Math.max(1, zahlen.pacTakt);
+      await w.pruefe(
+        "Geistertakt ist 1,15-mal so lang wie der Spielertakt",
+        Math.abs(verhaeltnis - 1.15) < 0.06,
+        `${zahlen.geistTakt} ms zu ${zahlen.pacTakt} ms (${verhaeltnis.toFixed(2)}x)`
+      );
+      await w.pruefe("Stufe wird angezeigt", zahlen.stufe === "Normal", zahlen.stufe);
+      await w.taste("Escape");
+    },
+  },
+
+  {
+    name: "pacman-leicht",
+    seite: "agent-uebersicht",
+    beschreibung: "Pac-Man auf Leicht: Geister deutlich langsamer",
+    datum: "2026-12-10T12:00:00",
+    einstellungen: { minigames: true, pacmanDifficulty: "leicht" },
+    schritte: async (w) => {
+      await w.inPacman("starten");
+      const zahlen = await w.inPacman("spielen", { richtung: "ArrowLeft", dauerMs: 3000 });
+      await w.pruefe("Pac-Man hat sich bewegt", zahlen.pac > 0, `${zahlen.pac} Zuege`);
+
+      const verhaeltnis = zahlen.geistTakt / Math.max(1, zahlen.pacTakt);
+      await w.pruefe(
+        "Geistertakt ist 1,7-mal so lang wie der Spielertakt",
+        Math.abs(verhaeltnis - 1.7) < 0.06,
+        `${zahlen.geistTakt} ms zu ${zahlen.pacTakt} ms (${verhaeltnis.toFixed(2)}x)`
+      );
+      await w.pruefe("Stufe wird angezeigt", zahlen.stufe === "Leicht", zahlen.stufe);
+      await w.taste("Escape");
+    },
+  },
+
+  {
     name: "adventskranz-klick",
     seite: "agent-uebersicht",
     beschreibung: "Klick auf den groesseren Kranz startet weiterhin Pac-Man",

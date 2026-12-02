@@ -22,8 +22,11 @@
     quickReply: true,
     directArticleActions: true,
     christmasMode: true,
-    minigames: true
+    minigames: true,
+    pacmanDifficulty: "normal"
   };
+
+  const PACMAN_STUFEN = ["leicht", "normal", "schwer"];
 
   const BUILTIN_TICKET_SOUNDS = [
     { id: "ticket-new", name: "Neues Ticket", file: "sounds/ticket-new.wav" },
@@ -125,16 +128,26 @@
 
     settings.pendingDatePresets = parsePendingPresets(pendingPresetsInput.value);
     settings.pendingDateDefaultDays = parsePendingDefaultDays(pendingDefaultInput.value);
+    settings.pacmanDifficulty = lesePacmanStufe(form.elements.pacmanDifficulty?.value);
     return settings;
+  }
+
+  function lesePacmanStufe(wert) {
+    return PACMAN_STUFEN.includes(wert) ? wert : DEFAULT_SETTINGS.pacmanDifficulty;
   }
 
   function writeForm(settings) {
     Object.entries(settings).forEach(([key, value]) => {
       if (key === "pendingDatePresets" || key === "pendingDateDefaultDays") return;
+      if (key === "pacmanDifficulty") return;
       if (form.elements[key]) {
         form.elements[key].checked = Boolean(value);
       }
     });
+
+    if (form.elements.pacmanDifficulty) {
+      form.elements.pacmanDifficulty.value = lesePacmanStufe(settings.pacmanDifficulty);
+    }
 
     const presets = Array.isArray(settings.pendingDatePresets) && settings.pendingDatePresets.length
       ? settings.pendingDatePresets

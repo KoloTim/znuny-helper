@@ -22,7 +22,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 ===== Technische Grundlage =====
 
 ^ Punkt ^ Beschreibung ^
-| Aktuelle Version | 1.8.8 (Stand: 02.12.2026) |
+| Aktuelle Version | 1.8.9 (Stand: 02.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | ''%%https://otrs.staff.hsrw/otrs/index.pl*%%'' und ''%%https://otrs.staff.hsrw/otrs/customer.pl*%%'' (Kundenportal) |
@@ -348,7 +348,7 @@ Sind die Minispiele erlaubt (Popup, Standard **an**), gibt es drei kleine Spiele
 
 ^ Spiel ^ Start ^ Anmerkung ^
 | HSRW-Pinball | auf den Weihnachtsbaum unten rechts klicken | Vier Levelkarten (Y-Kreuz, Stern, Zickzack, Tannenbaum), pro Durchlauf gemischt |
-| Pac-Man | auf den Adventskranz oben rechts klicken | Labyrinth mit Punkten, vier Kraftpunkten und vier Geistern; Steuerung mit Pfeiltasten oder WASD |
+| Pac-Man | auf den Adventskranz oben rechts klicken | Labyrinth mit Punkten, vier Kraftpunkten und vier Geistern; Steuerung mit Pfeiltasten. Drei Schwierigkeitsstufen (Leicht, Normal, Schwer) im Popup unter **Minispiele** – sie bestimmen, wie schnell die Geister gegenüber Pac-Man ziehen; die Stufe steht unten im Spiel oder WASD |
 | Logo Pong | auf das eigene Profilbild oben links klicken | Braucht das Profilbild (die Initialen oben links) |
 
 Der Kranz hängt nur in der Saison (1. November bis 25. Dezember) - außerhalb der Saison ist Pac-Man nicht erreichbar.

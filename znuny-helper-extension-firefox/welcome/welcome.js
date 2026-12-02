@@ -9,6 +9,15 @@
 
   const releases = [
     {
+      version: "1.8.9",
+      items: [
+        "Pac-Man: Die Geister laufen jetzt langsamer als du – vorher zogen beide im selben Takt, und weil die Geister in jedem Takt ziehen, du aber an einer Wand einen Takt verlierst, wirkten sie schneller.",
+        "Drei Schwierigkeitsstufen (Leicht, Normal, Schwer) im Popup unter „Minispiele“; die Stufe steht unten im Spiel.",
+        "Kehrtwende ohne Sprung: Drehst du mitten in der Bewegung um, läuft Pac-Man flüssig zurück statt erst zur nächsten Kachel zu springen.",
+        "Kein Zittern mehr, wenn Pac-Man an einer Wand steht."
+      ]
+    },
+    {
       version: "1.8.8",
       items: [
         "Der Schnee blieb auf manchen Rechnern stehen, weil das System „Bewegung reduzieren“ meldet (Windows: Animationseffekte aus, oft auch in Remotedesktop-Sitzungen). Bisher wurde dann ein stehendes Bild gezeichnet – jetzt läuft er ruhiger: weniger Flocken, langsamer.",

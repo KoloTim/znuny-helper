@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.8.9] – 2026-12-02
+
+### Fixed
+- **Die Geister waren schneller als Pac-Man.** Beide liefen im selben Takt – aber Geister ziehen in **jedem** Takt, während Pac-Man bei einer Wand einen Takt verliert (er bleibt stehen, sie nicht). Über ein paar Sekunden waren sie damit deutlich schneller. Jetzt haben die Geister einen **eigenen Takt** (`pacTakt × Faktor`), der getrennt hochgezählt wird; die Schonfrist staut dabei nichts auf.
+- **Ruckelige Steuerung bei der Kehrtwende.** Drehte man mitten in der Bewegung um, wurden die Ankerpunkte erst beim nächsten Schritt getauscht – Pac-Man sprang sichtbar bis zur nächsten Kachel und lief dann zurück. Jetzt werden Ankerpunkte getauscht **und** die Phase gespiegelt (`akku = pacTakt - akku`), sodass die Bewegung ohne Sprung umkehrt.
+- **Zittern an der Wand.** Blieb Pac-Man stehen, wanderten die Bezugspunkte für die Darstellung nicht mit; er rutschte bei jedem Takt ein Stück zurück. Ankerpunkte werden jetzt auf die aktuelle Kachel gesetzt (`fortschritt = 1`), ebenso bei Geistern ohne freie Richtung.
+
+### Added
+- **Drei Schwierigkeitsstufen für Pac-Man** im Popup unter **Minispiele**: Leicht (Geistertakt 1,7×, viele Zufallswege, 3,5 s Schonfrist), Normal (1,15×, 2 s) und Schwer (0,95×, 1,2 s, kaum Zufall). Die Stufe steht unten im Spielfeld, damit niemand rätselt.
+- **Messbare Geschwindigkeit:** Das Spiel schreibt `data-zh-pac` (Stufe | Spielerzüge | Geisterzüge | Takt | Geistertakt) an das Spielfeld. Die Klick-Tests `pacman-normal` und `pacman-leicht` prüfen damit das Taktverhältnis (1,15 bzw. 1,70) statt es zu schätzen.
+
 ## [1.8.8] – 2026-12-02
 
 ### Fixed
