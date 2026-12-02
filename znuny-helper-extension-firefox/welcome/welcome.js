@@ -9,6 +9,16 @@
 
   const releases = [
     {
+      version: "1.9.0",
+      items: [
+        "Pinball überarbeitet: Der Flipper schießt nicht mehr in die falsche Richtung und auch nicht mehr im Ruhezustand – er überträgt jetzt seine eigene Bewegung auf die Kugel, an der Spitze kräftiger als am Drehpunkt.",
+        "Die Kugel wird nicht mehr unbegrenzt schnell; vorher sprang sie durch Hindernisse und war nicht mehr zu halten.",
+        "Wenn die Kugel festlag, wurde sie bisher mit einem Zufallsstoß nach oben geschleudert. Jetzt wird sie sanft zur Mitte geschoben und nach drei Versuchen neu abgeschossen.",
+        "Ball-Safe: In den ersten drei Sekunden nach dem Abschuss kostet ein verlorener Ball keine Punkte.",
+        "Pinball lässt sich jetzt auch mit der Maus oder per Touch spielen – linke Feldhälfte linker Flipper, rechte Hälfte rechter."
+      ]
+    },
+    {
       version: "1.8.9",
       items: [
         "Pac-Man: Die Geister laufen jetzt langsamer als du – vorher zogen beide im selben Takt, und weil die Geister in jedem Takt ziehen, du aber an einer Wand einen Takt verlierst, wirkten sie schneller.",

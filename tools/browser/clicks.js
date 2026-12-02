@@ -206,6 +206,81 @@ function macheWerkzeuge(connection, page, optionen) {
       throw new Error(`Unbekannte Pac-Man-Aktion: ${aktion}`);
     },
 
+    /**
+     * Pinball bedienen.
+     *   inPinball("starten")                 Baum anklicken, Intro wegklicken
+     *   inPinball("abschiessen")             Leertaste
+     *   inPinball("zustand")                 Zaehler und Position lesen
+     */
+    async inPinball(aktion) {
+      const vorhanden = () => page.evaluate(`Boolean(document.getElementById('zh-pinball'))`);
+
+      if (aktion === "starten") {
+        if (!(await vorhanden())) {
+          const punkt = await page.evaluate(`(() => {
+            const teile = [...document.querySelectorAll('.zh-xmas-tree path, .zh-xmas-tree rect, .zh-xmas-tree circle, .zh-xmas-tree ellipse')];
+            for (const teil of teile) {
+              const r = teil.getBoundingClientRect();
+              const x = r.left + r.width / 2;
+              const y = r.top + r.height / 2;
+              if (x < 4 || y < 4 || x > innerWidth - 4 || y > innerHeight - 4) continue;
+              const treffer = document.elementFromPoint(x, y);
+              if (treffer && treffer.closest && treffer.closest('.zh-xmas-tree')) return { x, y };
+            }
+            return null;
+          })()`);
+          if (!punkt) throw new Error("Weihnachtsbaum nicht klickbar (Saison aktiv?)");
+          await werkzeuge.klickPunkt(punkt.x, punkt.y);
+        }
+
+        const offen = await werkzeuge.warteAuf(
+          "Boolean(document.getElementById('zh-pinball'))",
+          3000
+        );
+        if (!offen) {
+          const fehler = await page.evaluate(`window.__zhPinErr || ''`);
+          throw new Error(`Pinball oeffnete sich nicht ${fehler ? "- " + fehler : ""}`);
+        }
+
+        if (await page.evaluate(`Boolean(document.getElementById('zh-pin-start'))`)) {
+          await werkzeuge.klick("#zh-pin-start");
+          await werkzeuge.warteAuf(
+            `document.getElementById('zh-pin-intro')?.classList.contains('zh-weg') === true`,
+            3000
+          );
+        }
+        return true;
+      }
+
+      if (aktion === "abschiessen") {
+        await werkzeuge.taste("Space");
+        return true;
+      }
+
+      if (aktion === "zustand") {
+        const roh = await page.evaluate(
+          `document.getElementById('zh-pinball')?.dataset.zhPin || ''`
+        );
+        if (!roh) return null;
+        const [level, punkte, kugeln, tempo, x, y, zustand, nahL, nahR, breite] =
+          String(roh).split("|");
+        return {
+          level: Number(level) || 0,
+          punkte: Number(punkte) || 0,
+          kugeln: Number(kugeln) || 0,
+          tempo: Number(tempo) || 0,
+          x: Number(x) || 0,
+          y: Number(y) || 0,
+          zustand: zustand || "",
+          nahL: Number(nahL) || 0,
+          nahR: Number(nahR) || 0,
+          breite: Number(breite) || 0
+        };
+      }
+
+      throw new Error(`Unbekannte Pinball-Aktion: ${aktion}`);
+    },
+
     /** Maus nur bewegen (ohne Klick) - fuer Effekte, die am Zeiger haengen. */    async bewegeMaus(x, y) {
       await connection.send(
         "Input.dispatchMouseEvent",
@@ -265,7 +340,7 @@ function macheWerkzeuge(connection, page, optionen) {
 
     /** Taste druecken, optional mit Modifikatoren. */
     async taste(taste, modifikatoren = {}) {
-      const codes = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38 };
+      const codes = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, Space: 32 };
       const mods = (modifikatoren.alt ? 1 : 0) + (modifikatoren.ctrl ? 2 : 0) +
         (modifikatoren.meta ? 4 : 0) + (modifikatoren.shift ? 8 : 0);
       protokoll.push(`Taste ${taste}${mods ? ` (Modifikatoren ${mods})` : ""}`);
@@ -278,6 +353,24 @@ function macheWerkzeuge(connection, page, optionen) {
       await connection.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...basis }, page.sessionId);
       await connection.send("Input.dispatchKeyEvent", { type: "keyUp", ...basis }, page.sessionId);
       await schlafe(250);
+    },
+
+    /**
+     * Taste halten: keydown, warten, keyup. Flipper brauchen die Haltezeit -
+     * ein Tastendruck und -loslassen im selben Moment bewegt sie nicht.
+     */
+    async halteTaste(taste, ms = 220) {
+      const codes = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, Space: 32 };
+      const basis = {
+        key: taste,
+        code: taste,
+        windowsVirtualKeyCode: codes[taste] || 0,
+        modifiers: 0,
+      };
+      protokoll.push(`Taste ${taste} halten (${ms} ms)`);
+      await connection.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...basis }, page.sessionId);
+      await schlafe(ms);
+      await connection.send("Input.dispatchKeyEvent", { type: "keyUp", ...basis }, page.sessionId);
     },
 
     // ---- Pruefungen ----

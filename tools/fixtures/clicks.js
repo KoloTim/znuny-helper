@@ -414,6 +414,67 @@ const szenarien = [
   },
 
   {
+    name: "pinball-spiel",
+    seite: "agent-uebersicht",
+    beschreibung: "Pinball: Kugel bleibt im Feld, Flipper gibt Energie ab",
+    datum: "2026-12-10T12:00:00",
+    einstellungen: { minigames: true },
+    schritte: async (w) => {
+      await w.inPinball("starten");
+      await w.inPinball("abschiessen");
+      await w.warte(1200);
+
+      const start = await w.inPinball("zustand");
+      await w.pruefe("Kugel ist im Spiel", start && start.zustand === "spiel", start ? start.zustand : "kein Zustand");
+      await w.pruefe("Kugel bewegt sich", Boolean(start) && start.tempo > 30, start ? `${start.tempo} px/s` : "-");
+
+      // Sechs Stichproben: Die Kugel darf das Feld nicht verlassen und nicht
+      // durch Waende springen. Vorher war das Tempo unbegrenzt.
+      let ausserhalb = 0;
+      let hoechstes = 0;
+      for (let i = 0; i < 6; i += 1) {
+        await w.warte(400);
+        const z = await w.inPinball("zustand");
+        if (!z) continue;
+        hoechstes = Math.max(hoechstes, z.tempo);
+        if (!Number.isFinite(z.x) || !Number.isFinite(z.y)) ausserhalb += 1;
+        else if (z.x < -20 || z.x > z.breite + 20 || z.y < -40 || z.y > 900) ausserhalb += 1;
+      }
+      await w.pruefe("Kugel bleibt im Feld", ausserhalb === 0, `${ausserhalb} Ausreisser`);
+      await w.pruefe("Tempo bleibt begrenzt", hoechstes <= 1500, `maximal ${hoechstes} px/s`);
+
+      // Flipper: warten, bis die Kugel ruhig auf einem Flipper liegt, dann
+      // schlagen und pruefen, dass sie dadurch deutlich schneller wird.
+      let vorher = null;
+      for (let i = 0; i < 40; i += 1) {
+        const z = await w.inPinball("zustand");
+        if (z && z.tempo < 60 && Math.min(z.nahL, z.nahR) < 120) {
+          vorher = z;
+          break;
+        }
+        await w.warte(200);
+      }
+
+      if (!vorher) {
+        await w.pruefe("Flipper-Test: Kugel erreichte einen Flipper", false, "nicht in 8 s");
+        return;
+      }
+
+      const links = vorher.nahL <= vorher.nahR;
+      await w.halteTaste(links ? "ArrowLeft" : "ArrowRight", 260);
+      await w.warte(120);
+      const nachher = await w.inPinball("zustand");
+      await w.pruefe(
+        "Flipper beschleunigt die Kugel",
+        Boolean(nachher) && nachher.tempo > vorher.tempo + 250,
+        `${vorher.tempo} -> ${nachher ? nachher.tempo : "?"} px/s`
+      );
+
+      await w.taste("Escape");
+    },
+  },
+
+  {
     name: "adventskranz-klick",
     seite: "agent-uebersicht",
     beschreibung: "Klick auf den groesseren Kranz startet weiterhin Pac-Man",

@@ -1532,8 +1532,25 @@ check("Pinball: Kugelstart ohne Rampe",
 check("Pinball: Aussenbahnen schliessen die Ecken",
   source.includes("aussenbahnen") && /kapsel\(b\.x1, b\.y1, b\.x2, b\.y2, 4, 0\.15, 0\)/.test(source),
   true);
+// Seit 1.9.0 schiebt der Haenger-Schutz die Kugel sanft zur Mitte (statt eines
+// Zufallsstosses nach oben) und setzt sie nach drei Versuchen zurueck.
 check("Pinball: Haenger-Schutz vorhanden",
-  source.includes("stillZeit") && /stillZeit > 1\.6/.test(source),
+  source.includes("stillZeit") &&
+    /stillZeit > 2/.test(source) &&
+    /haenger >= 3/.test(source),
+  true);
+check("Pinball: Flipper uebertraegt Oberflaechengeschwindigkeit",
+  source.includes("const omega = (dL * (AKTIV_L - RUHE_L)) / dt") ||
+    source.includes("const sx = -omega * ry;"),
+  true);
+check("Pinball: Tempo ist begrenzt",
+  source.includes("const MAX_TEMPO = 1450;") && source.includes("if (tempoJetzt > MAX_TEMPO)"),
+  true);
+check("Pinball: Ball-Safe in den ersten Sekunden",
+  source.includes("const ballSafe = performance.now() - ballZeit < 3000;"),
+  true);
+check("Pinball: Zeiger- und Touchsteuerung",
+  source.includes('canvas.addEventListener("pointerdown", aufZeigerRunter)'),
   true);
 check("Pinball: kein Weihnachtsband mehr",
   !source.includes("Frohe Weihnachten"),

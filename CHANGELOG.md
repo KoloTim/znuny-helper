@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.9.0] – 2026-12-02
+
+### Fixed – Pinball (Physik neu)
+- **Der Flipper schoss in die falsche Richtung.** Die Zusatzkraft wurde aus dem Vektor *Drehpunkt → Kugel* berechnet, also seitlich vom Flipper weg – nicht entlang seiner Fläche. Ein Treffer an der Spitze verhielt sich fast wie einer am Drehpunkt.
+- **Ein ruhender Flipper kickte die Kugel trotzdem** (`schlag = 300 + stellung * 620`). Die Kugel hopste auf einem nicht bewegten Flipper und ließ sich nicht sauber fangen.
+- **Die Kraft hing an der Animationsglättung**, nicht an der tatsächlichen Bewegung – Steuerung war Glückssache.
+- **Neu:** Die Kugel prallt an der Flipperfläche ab, und die Fläche selbst bewegt sich. Die Geschwindigkeit der Oberfläche an der Trefferstelle (`v = ω × r`) geht in die Reflexion ein. Ergebnis: Ein ruhender Flipper gibt kaum Energie ab, ein schwingender überträgt seine Geschwindigkeit – an der Spitze deutlich mehr als am Drehpunkt.
+- **Tempo begrenzt** (`MAX_TEMPO = 1450`). Vorher katapultierte ein Flipper die Kugel auf über 2000 px/s; sie sprang durch Hindernisse und war nicht mehr zu halten.
+- **Hänger-Schutz war ein Zufallsstoß** (`vy -= 260`, `vx ± 160`). Jetzt wird die Kugel sanft zur Mitte und leicht nach unten geschoben; nach drei erfolglosen Versuchen geht sie zurück in den Abschuss, mit Hinweis im Banner.
+- **Ball-Safe:** In den ersten 3 Sekunden nach dem Abschuss kostet ein verlorener Ball keine Punkte mehr. Vorher wurde jeder schnelle Fehlschuss sofort mit −20 bestraft.
+- **Toter Code entfernt:** `if (!kugel.imStart || true)` (Bedingung war immer wahr), doppelte Flipperlängen-Konstante, ungenutzter Parameter in `flipperZeichnen`, unbenutzte `len`-Variablen.
+
+### Added – Pinball
+- **Maus- und Touchsteuerung:** linke Feldhälfte = linker Flipper, rechte Hälfte = rechter. Vorher war das Spiel nur mit Tastatur bedienbar.
+- **Zustandsanzeige für die Ferndiagnose:** `data-zh-pin` am Spielfeld mit `Level|Punkte|Kugeln|Tempo|x|y|Zustand|Abstand links|Abstand rechts|Breite`.
+- **Klick-Test `pinball-spiel`:** startet das Spiel, schießt ab, prüft dass die Kugel im Feld bleibt, das Tempo begrenzt ist und ein Flipperschlag die Kugel beschleunigt (gemessen: 46 → 549 px/s).
+
 ## [1.8.9] – 2026-12-02
 
 ### Fixed

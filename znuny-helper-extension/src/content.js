@@ -10731,6 +10731,10 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     let flipperR = 0;
     let schuetteln = 0;
     let stillZeit = 0;
+    let haenger = 0;
+    let kugeln = 0;
+    let ballZeit = 0;
+    let letzteMeldung = 0;
     let banner = null;
     let linksGedrueckt = false;
     let rechtsGedrueckt = false;
@@ -10740,6 +10744,12 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     const SCHRITT = 1 / 240;
     const GRAVITATION = 900;
     const DAEMPFUNG = 0.3;
+    // Obergrenze: Ohne sie katapultierte ein Flipper die Kugel auf ueber
+    // 2000 px/s, sie sprang durch Hindernisse und war nicht mehr spielbar.
+    const MAX_TEMPO = 1450;
+    // Wie schnell die Flipper schwingen (Anteil pro Sekunde). 18 statt 26:
+    // Ein echter Flipper braucht rund 55 ms bis zum Anschlag.
+    const FLIPPER_TEMPO = 18;
 
     // Die Kugel kommt oben rechts ins Feld - ohne Abschussrampe.
     const kugel = { x: W * 0.6, y: 44, vx: 0, vy: 0, r: 7, imStart: true };
@@ -10892,8 +10902,19 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       return { x: x1 + t2 * dx, y: y1 + t2 * dy };
     };
 
-    const treffer = (wert, x, y) => {
-      punkte += wert;
+    // Abstand der Kugel zur Flipperflaeche (Achse minus Radien). Wird nur fuer
+    // die Zustandsanzeige gebraucht, nicht fuer die Physik.
+    const abstandFlipper = (px, py, ruhe, aktiv, stellung) => {
+      const winkel = ruhe + (aktiv - ruhe) * stellung;
+      const x2 = px + Math.cos(winkel) * FLIPPER_LAENGE;
+      const y2 = py + Math.sin(winkel) * FLIPPER_LAENGE;
+      const cp = naechsterPunkt(kugel.x, kugel.y, px, py, x2, y2);
+      const dx = kugel.x - cp.x;
+      const dy = kugel.y - cp.y;
+      return Math.max(0, Math.sqrt(dx * dx + dy * dy) - 9.5 - kugel.r);
+    };
+
+    const treffer = (wert, x, y) => {      punkte += wert;
       levelPunkte += wert;
       popups.push({ x, y, text: `+${wert}`, leben: 1 });
       blitze.push({ x, y, leben: 1 });
@@ -10922,11 +10943,25 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
 
     // ---------------- Physik ----------------
+    const FLIPPER_LAENGE = Math.min(W * 0.17, 122);
+    const RUHE_L = 0.34;
+    const AKTIV_L = -0.46;
+    const RUHE_R = Math.PI - 0.34;
+    const AKTIV_R = Math.PI + 0.46;
+
     const bewege = (dt) => {
       const zielL = linksGedrueckt ? 1 : 0;
       const zielR = rechtsGedrueckt ? 1 : 0;
-      flipperL += (zielL - flipperL) * Math.min(1, dt * 26);
-      flipperR += (zielR - flipperR) * Math.min(1, dt * 26);
+      // Winkelgeschwindigkeit entsteht aus der Aenderung dieses Schritts -
+      // nur so kann der Flipper der Kugel Energie mitgeben (oder nicht).
+      const kL = Math.min(1, dt * FLIPPER_TEMPO);
+      const kR = Math.min(1, dt * FLIPPER_TEMPO);
+      const dL = (zielL - flipperL) * kL;
+      const dR = (zielR - flipperR) * kR;
+      flipperL += dL;
+      flipperR += dR;
+      const omegaL = (dL * (AKTIV_L - RUHE_L)) / dt;
+      const omegaR = (dR * (AKTIV_R - RUHE_R)) / dt;
 
       if (kugel.imStart) return;
 
@@ -10962,50 +10997,107 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // Aussenbahnen
       for (const b of aussenbahnen) kapsel(b.x1, b.y1, b.x2, b.y2, 4, 0.15, 0);
 
-      // Flipper
-      const flipper = (px, py, len, radius, ruhe, aktiv, stellung) => {
+      // Flipper: Die Kugel prallt an der Flipperflaeche ab, und die Flaeche
+      // selbst bewegt sich. Ein ruhender Flipper gibt deshalb kaum Energie ab,
+      // ein schwingender uebertraegt seine Geschwindigkeit an der Trefferstelle
+      // - an der Spitze deutlich mehr als am Drehpunkt. Vorher wurde
+      // unabhaengig von der Bewegung eine feste Kraft addiert, und zwar in
+      // Richtung Drehpunkt->Kugel: Das schoss seitlich weg und liess die Kugel
+      // sogar auf einem ruhenden Flipper tanzen.
+      const flipper = (px, py, radius, ruhe, aktiv, stellung, omega) => {
         const winkel = ruhe + (aktiv - ruhe) * stellung;
-        const x2 = px + Math.cos(winkel) * len;
-        const y2 = py + Math.sin(winkel) * len;
-        const getroffen = kapsel(px, py, x2, y2, radius, 0.25, 0);
-        if (!getroffen) return;
+        const x2 = px + Math.cos(winkel) * FLIPPER_LAENGE;
+        const y2 = py + Math.sin(winkel) * FLIPPER_LAENGE;
 
-        const nx = kugel.x - px;
-        const ny = kugel.y - py;
-        const ab = Math.sqrt(nx * nx + ny * ny) || 1;
-        const schlag = 300 + stellung * 620;
-        kugel.vx += (nx / ab) * schlag * 0.55 - Math.sin(winkel) * schlag * 0.5;
-        kugel.vy += (ny / ab) * schlag * 0.55 + Math.cos(winkel) * schlag * 0.5 - 120;
+        const cp = naechsterPunkt(kugel.x, kugel.y, px, py, x2, y2);
+        const dx = kugel.x - cp.x;
+        const dy = kugel.y - cp.y;
+        const ab = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+        const grenze = radius + kugel.r;
+        if (ab >= grenze) return;
+
+        const nx = dx / ab;
+        const ny = dy / ab;
+        kugel.x = cp.x + nx * grenze;
+        kugel.y = cp.y + ny * grenze;
+
+        // Geschwindigkeit der Flipperoberflaeche an der Trefferstelle:
+        // v = omega x r  ->  (-omega*ry, omega*rx)
+        const rx = cp.x - px;
+        const ry = cp.y - py;
+        const sx = -omega * ry;
+        const sy = omega * rx;
+
+        const relx = kugel.vx - sx;
+        const rely = kugel.vy - sy;
+        const vn = relx * nx + rely * ny;
+        if (vn < 0) {
+          const e = 0.42;
+          kugel.vx -= (1 + e) * vn * nx;
+          kugel.vy -= (1 + e) * vn * ny;
+        }
       };
       // Drehpunkt an der Seitenwand, Spitzen treffen sich in der Mitte -
       // so bleibt neben dem Flipper kein Loch, durch das die Kugel faellt.
-      const len = Math.min(W * 0.17, 122);
-      flipper(W * 0.335, H - 78, len, 9.5, 0.34, -0.46, flipperL);
-      flipper(W * 0.665, H - 78, len, 9.5, Math.PI - 0.34, Math.PI + 0.46, flipperR);
+      flipper(W * 0.335, H - 78, 9.5, RUHE_L, AKTIV_L, flipperL, omegaL);
+      flipper(W * 0.665, H - 78, 9.5, RUHE_R, AKTIV_R, flipperR, omegaR);
 
-      // Haenger-Schutz: bleibt die Kugel zu lange liegen, bekommt sie einen
-      // leichten Anstoss, damit das Spiel nicht stillsteht.
+      // Tempo begrenzen: Ein Flipper kann die Kugel sonst auf ueber 2000 px/s
+      // bringen, sie springt durch Hindernisse und ist nicht mehr zu halten.
+      const tempoJetzt = Math.sqrt(kugel.vx * kugel.vx + kugel.vy * kugel.vy);
+      if (tempoJetzt > MAX_TEMPO) {
+        const faktor = MAX_TEMPO / tempoJetzt;
+        kugel.vx *= faktor;
+        kugel.vy *= faktor;
+      }
+
+      // Haenger-Schutz: Bleibt die Kugel liegen, wird sie sanft zur Mitte und
+      // leicht nach unten geschoben - nicht mit einem Zufallsstoss nach oben,
+      // der wie ein Fehler aussah. Nach drei Versuchen geht es zurueck in den
+      // Abschuss, damit das Spiel nicht in einer Ecke festhaengt.
       const tempo = Math.sqrt(kugel.vx * kugel.vx + kugel.vy * kugel.vy);
       if (tempo < 45) {
         stillZeit += dt;
-        if (stillZeit > 1.6) {
-          kugel.vx += (zufall() - 0.5) * 320;
-          kugel.vy -= 260;
+        if (stillZeit > 2) {
+          kugel.vx += kugel.x < W / 2 ? 110 : -110;
+          kugel.vy += 170;
           stillZeit = 0;
+          haenger += 1;
+          if (haenger >= 3) {
+            haenger = 0;
+            kugel.imStart = true;
+            kugel.x = W * 0.6;
+            kugel.y = 44;
+            kugel.vx = 0;
+            kugel.vy = 0;
+            banner = { text: "Kugel festgesteckt - neu", leben: 1.2 };
+          }
         }
       } else {
         stillZeit = 0;
+        haenger = 0;
       }
 
       // Aus
       if (kugel.y > H + 30) {
+        // Ball-Safe: In den ersten Sekunden nach dem Abschuss wird die Kugel
+        // zurueckgegeben, ohne Punktabzug. Vorher kostete jeder schnelle
+        // Fehlschuss sofort Punkte, ohne dass man etwas dagegen tun konnte.
+        const ballSafe = performance.now() - ballZeit < 3000;
         kugel.imStart = true;
         kugel.x = W * 0.6;
         kugel.y = 44;
         kugel.vx = 0;
         kugel.vy = 0;
-        punkte = Math.max(0, punkte - 20);
-        levelPunkte = Math.max(0, levelPunkte - 20);
+        stillZeit = 0;
+        haenger = 0;
+        if (!ballSafe) {
+          kugeln += 1;
+          punkte = Math.max(0, punkte - 20);
+          levelPunkte = Math.max(0, levelPunkte - 20);
+        } else {
+          banner = { text: "Ball-Safe", leben: 0.9 };
+        }
       }
     };
 
@@ -11016,6 +11108,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       kugel.y = 44;
       kugel.vx = -170;
       kugel.vy = 90;
+      ballZeit = performance.now();
       schuetteln = 2;
     };
 
@@ -11136,10 +11229,10 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       }
 
       // Flipper
-      const flipperZeichnen = (px, py, len, radius, ruhe, aktiv, stellung) => {
+      const flipperZeichnen = (px, py, radius, ruhe, aktiv, stellung) => {
         const winkel = ruhe + (aktiv - ruhe) * stellung;
-        const x2 = px + Math.cos(winkel) * len;
-        const y2 = py + Math.sin(winkel) * len;
+        const x2 = px + Math.cos(winkel) * FLIPPER_LAENGE;
+        const y2 = py + Math.sin(winkel) * FLIPPER_LAENGE;
         ctx.lineCap = "round";
         ctx.strokeStyle = ROT;
         ctx.lineWidth = radius * 2;
@@ -11158,9 +11251,8 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         ctx.fillStyle = GOLD;
         ctx.fill();
       };
-      const flen = Math.min(W * 0.17, 122);
-      flipperZeichnen(W * 0.335, H - 78, flen, 9.5, 0.34, -0.46, flipperL);
-      flipperZeichnen(W * 0.665, H - 78, flen, 9.5, Math.PI - 0.34, Math.PI + 0.46, flipperR);
+            flipperZeichnen(W * 0.335, H - 78, 9.5, RUHE_L, AKTIV_L, flipperL);
+      flipperZeichnen(W * 0.665, H - 78, 9.5, RUHE_R, AKTIV_R, flipperR);
 
       // Spur
       for (const s of spur) {
@@ -11172,7 +11264,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       }
 
       // Kugel
-      if (!kugel.imStart || true) {
+      {
         ctx.beginPath();
         ctx.arc(kugel.x, kugel.y, kugel.r, 0, Math.PI * 2);
         const kg = ctx.createRadialGradient(kugel.x - 2.4, kugel.y - 2.6, 0.6, kugel.x, kugel.y, kugel.r);
@@ -11269,6 +11361,29 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
       punkteAnzeige.textContent = String(punkte);
       zeichne();
+
+      // Zustand fuer die Ferndiagnose und die Tests: Stufe, Punkte, verlorene
+      // Kugeln, Tempo, Position, Abschusszustand und Abstand zum naechsten
+      // Flipper. Damit laesst sich pruefen, ob die Kugel im Feld bleibt und ob
+      // ein Flipper wirklich Energie abgibt.
+      if (zeit - letzteMeldung > 250) {
+        letzteMeldung = zeit;
+        const tempoJetzt = Math.sqrt(kugel.vx * kugel.vx + kugel.vy * kugel.vy);
+        const nahL = abstandFlipper(W * 0.335, H - 78, RUHE_L, AKTIV_L, flipperL);
+        const nahR = abstandFlipper(W * 0.665, H - 78, RUHE_R, AKTIV_R, flipperR);
+        host.dataset.zhPin = [
+          stufe + 1,
+          punkte,
+          kugeln,
+          Math.round(tempoJetzt),
+          Math.round(kugel.x),
+          Math.round(kugel.y),
+          kugel.imStart ? "start" : "spiel",
+          Math.round(nahL),
+          Math.round(nahR),
+          Math.round(W)
+        ].join("|");
+      }
     };
 
     const aufTaste = (event) => {
@@ -11283,6 +11398,26 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       }
     };
 
+    // Zeiger- und Touchsteuerung: linke Haelfte des Feldes bewegt den linken
+    // Flipper, rechte Haelfte den rechten. Vorher ging das nur per Tastatur -
+    // auf Tablets und an Rechnern ohne freie Tasten war das Spiel unbedienbar.
+    const feldX = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      return ((event.clientX - rect.left) / Math.max(1, rect.width)) * W;
+    };
+    const aufZeigerRunter = (event) => {
+      if (feldX(event) < W / 2) linksGedrueckt = true;
+      else rechtsGedrueckt = true;
+      event.preventDefault();
+    };
+    const aufZeigerHoch = () => {
+      linksGedrueckt = false;
+      rechtsGedrueckt = false;
+    };
+    canvas.addEventListener("pointerdown", aufZeigerRunter);
+    window.addEventListener("pointerup", aufZeigerHoch);
+    window.addEventListener("pointercancel", aufZeigerHoch);
+
     let geschlossen = false;
     function schliessen() {
       if (geschlossen) return;
@@ -11290,6 +11425,8 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       laeuft = false;
       window.removeEventListener("keydown", aufTaste);
       window.removeEventListener("keyup", aufTaste);
+      window.removeEventListener("pointerup", aufZeigerHoch);
+      window.removeEventListener("pointercancel", aufZeigerHoch);
       host.remove();
       removeStyle("zh-pinball-style");
     }
