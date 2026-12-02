@@ -198,6 +198,40 @@ const szenarien = [
   },
 
   {
+    name: "schnee-sanft",
+    seite: "agent-uebersicht",
+    beschreibung: "Bei reduzierter Bewegung laeuft der Schnee ruhiger statt gar nicht",
+    datum: "2026-12-10T12:00:00",
+    medien: { "prefers-reduced-motion": "reduce" },
+    schritte: async (w) => {
+      const reduziert = await w.evalJs(`matchMedia("(prefers-reduced-motion: reduce)").matches`);
+      await w.pruefe("Umgebung meldet reduzierte Bewegung", reduziert === true, String(reduziert));
+
+      const zahl = (wert) => Number(String(wert).split(":")[1] || 0);
+      const erst = await w.evalJs("document.documentElement.dataset.zhXmas || ''");
+      const steigt = await w.warteAuf(
+        `Number((document.documentElement.dataset.zhXmas || '0:0').split(':')[1]) > ${zahl(erst)}`,
+        3000
+      );
+      const zweit = await w.evalJs("document.documentElement.dataset.zhXmas || ''");
+
+      await w.pruefe(
+        "Takt laeuft trotzdem",
+        steigt && zahl(zweit) > zahl(erst),
+        `${erst || "(leer)"} -> ${zweit || "(leer)"}`
+      );
+
+      const feld = await w.evalJs("document.documentElement.dataset.zhXmasFeld || ''");
+      await w.pruefe("Zustand ist 'laeuft'", String(feld).includes("laeuft"), feld);
+      await w.pruefe(
+        "Weniger Flocken als im Normalbetrieb",
+        Number(String(feld).split("@")[0]) <= 30,
+        feld
+      );
+    },
+  },
+
+  {
     name: "schnee-maus",
     seite: "agent-uebersicht",
     beschreibung: "Schnee weicht dem Zeiger dauerhaft aus (auch ohne Bewegung)",

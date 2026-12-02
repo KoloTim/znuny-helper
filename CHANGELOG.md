@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.8.8] – 2026-12-02
+
+### Fixed
+- **Der Schnee stand auf anderen Rechnern still – Ursache gefunden.** Meldet das Betriebssystem „Bewegung reduzieren" (`prefers-reduced-motion: reduce`), zeichnete das Addon bisher ein **stehendes** Flockenbild. Das ist auf vielen Arbeitsplätzen dauerhaft der Fall: Windows mit abgeschalteten Animationseffekten, Remotedesktop-Sitzungen, verwaltete Rechner. Nachgemessen: mit gesetztem `--force-prefers-reduced-motion` war der Takt leer (`zhXmasFeld: … :pausiert`), ohne die Vorgabe lief er (`timer:120`). Genau das erklärte, warum zwei vorherige Takt-Korrekturen (1.8.5, 1.8.7) nichts geändert haben – der Takt wurde bewusst nie gestartet.
+  - Jetzt heißt „reduzierte Bewegung" **ruhiger statt aus**: rund halb so viele Flocken und 40 % Tempo. Der Schnee bewegt sich also auch dort, ohne die Absicht der Systemeinstellung vollständig zu übergehen.
+  - Die Funktion `stillZeichnen` (das eingefrorene Bild) ist entfallen.
+
+### Added
+- **Deko-Zustand im Diagnosebericht:** „Hilfe und Diagnose" im Popup nennt jetzt Modus, reduzierte Bewegung, Takt (`raf`/`timer`, Bilder, Fehler, Neustarts), Flockenzahl und Fläche, Leinwandgröße, Fenstergröße, Sichtbarkeit sowie ob der Zeiger erkannt wird. Damit lässt sich auf einem fremden Rechner in einem Schritt klären, warum nichts läuft – ohne DevTools.
+- **Test für die Systemeinstellung:** Das Klick-Szenario `schnee-sanft` stellt `prefers-reduced-motion: reduce` über `Emulation.setEmulatedMedia` nach und prüft, dass der Takt läuft, der Zustand `laeuft` meldet und weniger Flocken gezeichnet werden. Das war vorher nicht abgedeckt – deshalb blieb der Fehler zwei Releases lang unentdeckt.
+
 ## [1.8.7] – 2026-11-30
 
 ### Fixed

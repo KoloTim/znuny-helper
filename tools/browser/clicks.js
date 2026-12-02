@@ -273,6 +273,15 @@ async function fahreSzenario(connection, index, szenario, optionen) {
     // was ein vorheriges in den Speicher geschrieben hat.
     await setzeEinstellungen(connection, optionen.extensionId, szenario.einstellungen || {});
 
+    // Szenarien mit "medien" stellen Systemeinstellungen nach - etwa
+    // "Bewegung reduzieren", das auf vielen Rechnern dauerhaft aktiv ist.
+    if (szenario.medien) {
+      const features = Object.entries(szenario.medien).map(([name, value]) => ({ name, value }));
+      await connection
+        .send("Emulation.setEmulatedMedia", { features }, page.sessionId)
+        .catch(() => {});
+    }
+
     // Szenarien mit "datum" bekommen eine feste Uhr - sonst haengen sie an der
     // Jahreszeit (der Weihnachtsmodus laeuft nur von November bis 25. Dezember).
     if (szenario.datum) {

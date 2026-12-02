@@ -9,6 +9,13 @@
 
   const releases = [
     {
+      version: "1.8.8",
+      items: [
+        "Der Schnee blieb auf manchen Rechnern stehen, weil das System „Bewegung reduzieren“ meldet (Windows: Animationseffekte aus, oft auch in Remotedesktop-Sitzungen). Bisher wurde dann ein stehendes Bild gezeichnet – jetzt läuft er ruhiger: weniger Flocken, langsamer.",
+        "Unter „Hilfe und Diagnose“ im Popup steht jetzt der Zustand der Deko: ob sie läuft, wie viele Flocken, ob reduzierte Bewegung aktiv ist und ob der Zeiger erkannt wird."
+      ]
+    },
+    {
       version: "1.8.7",
       items: [
         "Schnee weicht dem Mauszeiger jetzt dauerhaft aus – vorher nur 1,4 Sekunden nach der letzten Bewegung und nur im engeren Umkreis.",

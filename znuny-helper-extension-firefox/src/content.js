@@ -10235,7 +10235,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // nicht - etwa weil er in einem versteckten Tab geladen wurde und das
       // Sichtbarkeits-Ereignis ausblieb -, dann hier starten. Genau das liess
       // den Schnee in manchen Browsern dauerhaft stehen.
-      if (!laeuft && !document.hidden && !reducedMotion) {
+      if (!laeuft && !document.hidden) {
         neuMessen();
         starten();
       }
@@ -10264,7 +10264,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
 
     const anlegen = () => {
-      const gesamt = Math.max(18, Math.min(58, Math.round(breite / 27)));
+      // Bei "Bewegung reduzieren" weniger Flocken - ruhiger, aber sichtbar.
+      const grundmenge = Math.max(18, Math.min(58, Math.round(breite / 27)));
+      const gesamt = reducedMotion ? Math.max(10, Math.round(grundmenge * 0.55)) : grundmenge;
       flocken = [];
       EBENEN.forEach((ebene, index) => {
         const anzahl = Math.round(gesamt * ebene.anteil);
@@ -10286,7 +10288,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
 
     const zeichnen = (zeit) => {
-      const schritt = letzteZeit ? Math.min(60, zeit - letzteZeit) / 16.67 : 1;
+      // "Bewegung reduzieren" heisst hier: langsamer, nicht stillstand.
+      const tempoFaktor = reducedMotion ? 0.4 : 1;
+      const schritt = (letzteZeit ? Math.min(60, zeit - letzteZeit) / 16.67 : 1) * tempoFaktor;
       letzteZeit = zeit;
 
       // Windböen: mal sanft nach rechts, mal fast still.
@@ -10360,18 +10364,6 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       ctx.globalAlpha = 1;
     };
 
-    // Ohne Bewegung: ein ruhiges Flockenbild, kein Dauerlauf.
-    const stillZeichnen = () => {
-      ctx.clearRect(0, 0, breite, hoehe);
-      for (const flocke of flocken) {
-        const sprite = sprites[flocke.ebene];
-        const durchmesser = flocke.r * 2;
-        ctx.globalAlpha = flocke.alpha;
-        ctx.drawImage(sprite, flocke.x - durchmesser / 2, flocke.y - durchmesser / 2, durchmesser, durchmesser);
-      }
-      ctx.globalAlpha = 1;
-    };
-
     let stoppeTakt = null;
 
     const starten = () => {
@@ -10390,7 +10382,6 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     const neuMessen = () => {
       messen();
       anlegen();
-      if (reducedMotion) stillZeichnen();
     };
 
     // Erst messen, dann verteilen: anlegen() braucht die Fenstergroesse.
@@ -10402,9 +10393,11 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // Leinwand wird erst beim Sichtbarwerden aufgebaut.
       canvas.width = 0;
       canvas.height = 0;
-    } else if (reducedMotion) {
-      stillZeichnen();
     } else {
+      // Auch bei "Bewegung reduzieren" laeuft der Schnee - nur ruhiger. Frueher
+      // wurde daraus ein stehendes Bild; auf Rechnern mit abgeschalteten
+      // Windows-Animationseffekten oder in Remotedesktop-Sitzungen sah das wie
+      // ein Fehler aus, weil sich nichts mehr bewegte.
       starten();
     }
 
@@ -12580,6 +12573,26 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
   }
 
+  function diagnoseDeko() {
+    const wurzel = document.documentElement;
+    const daten = wurzel ? { ...wurzel.dataset } : {};
+    const leinwand = document.querySelector("#zh-christmas canvas.zh-xmas-snow");
+    return {
+      modus: settings.christmasMode ? "an" : "aus",
+      sichtbar: Boolean(document.getElementById("zh-christmas")),
+      // Die drei Punkte, die einen stehenden Schnee erklaeren: reduzierte
+      // Bewegung im System, fehlende Flaeche, kein Takt.
+      reduzierteBewegung: window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true,
+      takt: daten.zhXmas || "(kein Takt)",
+      feld: daten.zhXmasFeld || "(keine Angabe)",
+      maus: daten.zhXmasMaus || "(keine Angabe)",
+      abgelenkt: daten.zhXmasAbgelenkt || "0",
+      leinwand: leinwand ? `${leinwand.width}x${leinwand.height}` : "(keine Leinwand)",
+      fenster: `${window.innerWidth}x${window.innerHeight}`,
+      sichtbarkeit: document.visibilityState
+    };
+  }
+
   function buildDiagnoseBericht() {
     return {
       version: api.runtime.getManifest?.().version || "?",
@@ -12591,6 +12604,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       },
       ticketliste: diagnoseTicketliste(),
       kategorien: Boolean(settings.ticketCategories),
+      // Zustand der Weihnachtsdeko: Damit laesst sich aus der Ferne klaeren,
+      // warum der Schnee auf einem anderen Rechner nicht laeuft.
+      deko: diagnoseDeko(),
       einstellungen: { ...settings },
       fehler: diagnoseFehler.slice()
     };

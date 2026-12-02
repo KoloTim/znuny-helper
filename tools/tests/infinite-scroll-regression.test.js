@@ -1785,8 +1785,18 @@ check("Unsinnige Eingabe kippt nicht",
   taktStehtStill(null) === false && taktStehtStill({}) === false, true);
 
 check("Schnee startet sich selbst, wenn der Tab sichtbar wird",
-  source.includes("!laeuft && !document.hidden && !reducedMotion") &&
+  source.includes("!laeuft && !document.hidden") &&
     source.includes("neuMessen();"),
+  true);
+// Bis 1.8.7 wurde bei "Bewegung reduzieren" ein stehendes Bild gezeichnet. Auf
+// Rechnern mit abgeschalteten System-Animationen sah das wie ein Fehler aus.
+check("Reduzierte Bewegung laesst den Schnee laufen statt einzufrieren",
+  !source.includes("stillZeichnen") &&
+    /const gesamt = reducedMotion \?/.test(source) &&
+    /const tempoFaktor = reducedMotion \? 0\.4 : 1/.test(source),
+  true);
+check("Deko-Zustand steht im Diagnosebericht",
+  source.includes("function diagnoseDeko") && source.includes("deko: diagnoseDeko()"),
   true);
 check("Zeiger wirkt dauerhaft (kein Zeitfenster mehr)",
   !/maus\.aktiv && zeit - maus\.zeit < 1400/.test(source) &&

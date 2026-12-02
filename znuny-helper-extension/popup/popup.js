@@ -439,6 +439,19 @@
         zeilen.push(`Spalten: ${daten.ticketliste.spalten.join(" | ")}`);
       }
       zeilen.push("");
+      zeilen.push("Weihnachtsdeko:");
+      if (daten.deko) {
+        const deko = daten.deko;
+        zeilen.push(`  Modus: ${deko.modus}, eingeblendet: ${deko.sichtbar ? "ja" : "nein"}`);
+        zeilen.push(`  Reduzierte Bewegung (System): ${deko.reduzierteBewegung ? "ja - Schnee laeuft ruhiger" : "nein"}`);
+        zeilen.push(`  Takt: ${deko.takt}`);
+        zeilen.push(`  Flocke/Flaeche: ${deko.feld}`);
+        zeilen.push(`  Leinwand: ${deko.leinwand}, Fenster: ${deko.fenster}, Sichtbarkeit: ${deko.sichtbarkeit}`);
+        zeilen.push(`  Zeiger bekannt: ${deko.maus}, Ablenkungen: ${deko.abgelenkt}`);
+      } else {
+        zeilen.push("  keine Angabe (aeltere Version?)");
+      }
+      zeilen.push("");
       zeilen.push("Einstellungen:");
       Object.entries(daten.einstellungen).forEach(([schluessel, wert]) => {
         zeilen.push(`  ${schluessel}: ${Array.isArray(wert) ? wert.join(", ") : wert}`);
