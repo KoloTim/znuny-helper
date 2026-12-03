@@ -11634,6 +11634,16 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       #zh-pacman .zh-pac-level { font-size: 13px; color: #f0b44c; font-weight: 600; }
       #zh-pacman .zh-pac-score { font-size: 23px; font-weight: 800; color: #ffd479; min-width: 74px; text-align: right; }
       #zh-pacman .zh-pac-lives { font-size: 17px; color: PAC_GELB; letter-spacing: 2px; }
+      #zh-pacman .zh-pac-stufen { display: flex; gap: 4px; margin-left: auto; }
+      #zh-pacman .zh-pac-stufen button {
+        font: inherit; font-size: 11px; font-weight: 600; padding: 4px 10px;
+        border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
+        background: rgba(255,255,255,.06); color: #e8eef8; cursor: pointer;
+      }
+      #zh-pacman .zh-pac-stufen button:hover { background: rgba(255,255,255,.14); }
+      #zh-pacman .zh-pac-stufen button.ist-aktiv {
+        background: #ffd479; color: #221a08; border-color: #ffd479;
+      }
       #zh-pacman canvas { display: block; border-radius: 14px; box-shadow: 0 8px 26px rgba(0,0,0,.42); }
       #zh-pacman .zh-pac-hint {
         font-size: 13px; color: #e9dfd2; background: rgba(20,14,34,.9);
@@ -11704,6 +11714,11 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         <div class="zh-pac-level" id="zh-pac-level">Level 1</div>
         <div class="zh-pac-score" id="zh-pac-score">0</div>
         <div class="zh-pac-lives" id="zh-pac-lives">\u25cf\u25cf\u25cf</div>
+        <div class="zh-pac-stufen" id="zh-pac-stufen">
+          <button type="button" data-stufe="leicht">Leicht</button>
+          <button type="button" data-stufe="normal">Normal</button>
+          <button type="button" data-stufe="schwer">Schwer</button>
+        </div>
       </div>
       <canvas id="zh-pac-board" width="${spalten * K}" height="${zeilen * K}"></canvas>
       <div class="zh-pac-hint">
@@ -11753,18 +11768,28 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     // laenger fuer eine Kachel als Pac-Man, ist also langsamer. Vorher liefen
     // beide im selben Takt - und weil Geister in jedem Takt ziehen, Pac-Man aber
     // bei einer Wand einen Takt verliert, wirkten sie schneller als er.
+    // 1.8.9 war mit 1,15x im Normalfall kaum spuerbar; die Werte sind jetzt
+    // deutlich langsamer und die Stufe laesst sich direkt im Spiel umstellen.
     const STUFEN = {
-      leicht: { name: "Leicht", tempo: 168, geistFaktor: 1.7, zufall: 0.42, schonfrist: 3500 },
-      normal: { name: "Normal", tempo: 145, geistFaktor: 1.15, zufall: 0.22, schonfrist: 2000 },
-      schwer: { name: "Schwer", tempo: 128, geistFaktor: 0.95, zufall: 0.08, schonfrist: 1200 }
+      leicht: { name: "Leicht", tempo: 168, geistFaktor: 2.4, zufall: 0.45, schonfrist: 4000 },
+      normal: { name: "Normal", tempo: 145, geistFaktor: 1.7, zufall: 0.25, schonfrist: 2500 },
+      schwer: { name: "Schwer", tempo: 128, geistFaktor: 1.25, zufall: 0.1, schonfrist: 1500 }
     };
-    const stufe = STUFEN[settings.pacmanDifficulty] || STUFEN.normal;
+    let stufe = STUFEN[settings.pacmanDifficulty] || STUFEN.normal;
     const geistTakt = () => pacTakt * stufe.geistFaktor;
 
-    // Schwierigkeit sichtbar machen, damit niemand raetselt, warum die Geister
-    // unterschiedlich schnell sind.
+    // Stufe im Spiel umstellen: Das Feld steht im Kopf des Spiels, nicht im
+    // Popup - dort lag es weit unten und war praktisch unauffindbar.
+    let stufeName = settings.pacmanDifficulty || "normal";
+    if (!STUFEN[stufeName]) stufeName = "normal";
     const stufenAnzeige = host.querySelector("#zh-pac-stufe");
-    if (stufenAnzeige) stufenAnzeige.textContent = `Schwierigkeit: ${stufe.name}`;
+    const stufenKnoepfe = [...host.querySelectorAll("#zh-pac-stufen button")];
+    const zeigeStufe = () => {
+      stufenKnoepfe.forEach((knopf) => {
+        knopf.classList.toggle("ist-aktiv", knopf.dataset.stufe === stufeName);
+      });
+      if (stufenAnzeige) stufenAnzeige.textContent = `Schwierigkeit: ${stufe.name}`;
+    };
 
     let pacTakt = stufe.tempo;
     let mundPhase = 0;
@@ -12213,6 +12238,33 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
 
     host.querySelector("#zh-pac-close").addEventListener("click", schliessen);
+    const waehleStufe = (name) => {
+      if (!STUFEN[name] || name === stufeName) return;
+      stufeName = name;
+      stufe = STUFEN[name];
+      pacTakt = stufe.tempo;
+      akku = 0;
+      geistAkku = 0;
+      zeigeStufe();
+      if (spielLaeuft) aufbau();
+      // Auswahl merken, damit Popup und naechster Start dieselbe Stufe zeigen.
+      syncGet("local", { [SETTINGS_KEY]: settings })
+        .then((daten) => {
+          const gespeichert = {
+            ...(daten?.[SETTINGS_KEY] || settings),
+            pacmanDifficulty: name
+          };
+          return syncSet("local", { [SETTINGS_KEY]: gespeichert });
+        })
+        .catch(() => {
+          /* nicht kritisch */
+        });
+    };
+    stufenKnoepfe.forEach((knopf) => {
+      knopf.addEventListener("click", () => waehleStufe(knopf.dataset.stufe));
+    });
+    zeigeStufe();
+
     host.querySelector("#zh-pac-start").addEventListener("click", () => {
       intro.hidden = true;
       spielLaeuft = true;

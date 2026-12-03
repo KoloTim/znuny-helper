@@ -382,8 +382,8 @@ const szenarien = [
       // Das Taktverhaeltnis ist die Geschwindigkeit: groesserer Takt = langsamer.
       const verhaeltnis = zahlen.geistTakt / Math.max(1, zahlen.pacTakt);
       await w.pruefe(
-        "Geistertakt ist 1,15-mal so lang wie der Spielertakt",
-        Math.abs(verhaeltnis - 1.15) < 0.06,
+        "Geistertakt ist 1,7-mal so lang wie der Spielertakt",
+        Math.abs(verhaeltnis - 1.7) < 0.06,
         `${zahlen.geistTakt} ms zu ${zahlen.pacTakt} ms (${verhaeltnis.toFixed(2)}x)`
       );
       await w.pruefe("Stufe wird angezeigt", zahlen.stufe === "Normal", zahlen.stufe);
@@ -404,11 +404,44 @@ const szenarien = [
 
       const verhaeltnis = zahlen.geistTakt / Math.max(1, zahlen.pacTakt);
       await w.pruefe(
-        "Geistertakt ist 1,7-mal so lang wie der Spielertakt",
-        Math.abs(verhaeltnis - 1.7) < 0.06,
+        "Geistertakt ist 2,4-mal so lang wie der Spielertakt",
+        Math.abs(verhaeltnis - 2.4) < 0.06,
         `${zahlen.geistTakt} ms zu ${zahlen.pacTakt} ms (${verhaeltnis.toFixed(2)}x)`
       );
       await w.pruefe("Stufe wird angezeigt", zahlen.stufe === "Leicht", zahlen.stufe);
+      await w.taste("Escape");
+    },
+  },
+
+  {
+    name: "pacman-stufe-wechsel",
+    seite: "agent-uebersicht",
+    beschreibung: "Pac-Man: Schwierigkeit direkt im Spiel umstellbar",
+    datum: "2026-12-10T12:00:00",
+    einstellungen: { minigames: true, pacmanDifficulty: "normal" },
+    schritte: async (w) => {
+      await w.inPacman("starten");
+
+      const knoepfe = await w.anzahl("#zh-pac-stufen button");
+      await w.pruefe("Drei Stufenknoepfe im Spiel", knoepfe === 3, `${knoepfe} gefunden`);
+
+      const vorher = await w.inPacman("spielen", { richtung: "ArrowRight", dauerMs: 800 });
+      await w.pruefe(
+        "Start ist Normal (1,7x)",
+        Math.abs(vorher.geistTakt / Math.max(1, vorher.pacTakt) - 1.7) < 0.06,
+        `${vorher.geistTakt} / ${vorher.pacTakt}`
+      );
+      await w.pruefe("Normal ist markiert", vorher.stufe === "Normal", vorher.stufe);
+
+      const nachher = await w.inPacman("stufe", { stufe: "schwer" });
+      await w.pruefe("Umschalten wirkt sofort", nachher.stufe === "Schwer", nachher.stufe);
+      await w.pruefe("Markierung wandert mit", nachher.aktiv === "schwer", nachher.aktiv);
+      await w.pruefe(
+        "Schwer ist schneller als Normal, aber langsamer als der Spieler",
+        Math.abs(nachher.geistTakt / Math.max(1, nachher.pacTakt) - 1.25) < 0.06,
+        `${nachher.geistTakt} / ${nachher.pacTakt}`
+      );
+
       await w.taste("Escape");
     },
   },

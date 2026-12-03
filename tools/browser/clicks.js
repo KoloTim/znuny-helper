@@ -203,6 +203,27 @@ function macheWerkzeuge(connection, page, optionen) {
         };
       }
 
+      if (aktion === "stufe") {
+        const name = optionen.stufe;
+        await werkzeuge.klick(`#zh-pac-stufen button[data-stufe="${name}"]`);
+        await schlafe(400);
+        const roh = await page.evaluate(
+          `document.getElementById('zh-pacman')?.dataset.zhPac || ''`
+        );
+        const [stufe, pac, geist, pacTakt, geistTakt] = String(roh).split("|");
+        const aktiv = await page.evaluate(
+          `document.querySelector('#zh-pac-stufen button.ist-aktiv')?.dataset.stufe || ''`
+        );
+        return {
+          stufe: stufe || "",
+          pac: Number(pac) || 0,
+          geist: Number(geist) || 0,
+          pacTakt: Number(pacTakt) || 0,
+          geistTakt: Number(geistTakt) || 0,
+          aktiv
+        };
+      }
+
       throw new Error(`Unbekannte Pac-Man-Aktion: ${aktion}`);
     },
 

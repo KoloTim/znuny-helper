@@ -9,6 +9,14 @@
 
   const releases = [
     {
+      version: "1.9.1",
+      items: [
+        "Pac-Man: Die Schwierigkeit steht jetzt oben rechts im Spiel selbst (Leicht / Normal / Schwer) und wirkt sofort – vorher lag sie nur im Popup, weit unten und praktisch unauffindbar.",
+        "Die Geister sind deutlich langsamer: Normal 1,7-fach, Leicht 2,4-fach, Schwer 1,25-fach statt 1,15 / 1,7 / 0,95.",
+        "Die gewählte Stufe wird gespeichert und gilt auch beim nächsten Start."
+      ]
+    },
+    {
       version: "1.9.0",
       items: [
         "Pinball überarbeitet: Der Flipper schießt nicht mehr in die falsche Richtung und auch nicht mehr im Ruhezustand – er überträgt jetzt seine eigene Bewegung auf die Kugel, an der Spitze kräftiger als am Drehpunkt.",

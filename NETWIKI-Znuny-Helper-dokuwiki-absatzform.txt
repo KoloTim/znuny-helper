@@ -24,7 +24,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 ===== Technische Grundlage =====
 
-**Aktuelle Version:** 1.9.0 (Stand: 02.12.2026)
+**Aktuelle Version:** 1.9.1 (Stand: 03.12.2026)
 
 **Typ:** Browser-Erweiterung / WebExtension (Manifest V3)
 
@@ -412,7 +412,7 @@ Sind die Minispiele erlaubt (Popup, Standard **an**), gibt es drei kleine Spiele
 
 **auf den Weihnachtsbaum unten rechts klicken** (HSRW-Pinball): Vier Levelkarten (Y-Kreuz, Stern, Zickzack, Tannenbaum), pro Durchlauf gemischt; Flipper per Tastatur **oder** per Klick/Touch (linke bzw. rechte Feldhälfte), Kugel mit **Leertaste**
 
-**auf den Adventskranz oben rechts klicken** (Pac-Man): Labyrinth mit Punkten, vier Kraftpunkten und vier Geistern; Steuerung mit Pfeiltasten. Drei Schwierigkeitsstufen (Leicht, Normal, Schwer) im Popup unter **Minispiele** – sie bestimmen, wie schnell die Geister gegenüber Pac-Man ziehen; die Stufe steht unten im Spiel oder WASD
+**auf den Adventskranz oben rechts klicken** (Pac-Man): Labyrinth mit Punkten, vier Kraftpunkten und vier Geistern; Steuerung mit Pfeiltasten oder WASD. Drei Schwierigkeitsstufen (Leicht, Normal, Schwer) – **oben rechts im Spiel** oder im Popup unter **Minispiele**; sie bestimmen, wie schnell die Geister gegenüber Pac-Man ziehen
 
 **auf das eigene Profilbild oben links klicken** (Logo Pong): Braucht das Profilbild (die Initialen oben links)
 

@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.9.1] – 2026-12-03
+
+### Fixed
+- **Die Schwierigkeit war nicht auffindbar.** Sie stand nur im Popup – gemessen bei `y = 2770`, also weit unter dem sichtbaren Bereich; das Popup ist eine lange Scrollseite. Das Auswahlfeld war also vorhanden und funktionsfähig, aber praktisch unerreichbar.
+  - Jetzt steht sie **oben rechts im Spielfeld** als drei Knöpfe (Leicht / Normal / Schwer). Ein Klick wirkt sofort: Takt wird neu gesetzt, das laufende Level neu aufgebaut, die Markierung wandert mit.
+  - Die Wahl wird gespeichert (`pacmanDifficulty`), Popup und nächstes Spiel zeigen dieselbe Stufe.
+  - Der Popup-Schalter bleibt bestehen (mit dem Hinweis, dass es auch im Spiel geht).
+- **Die Geister waren weiterhin zu schnell.** Der Normalfall lief mit Faktor 1,15 – also nur 15 % langsamer, was im Spiel kaum auffiel. Neue Werte: **Leicht 2,4×, Normal 1,7×, Schwer 1,25×** (Geistertakt pro Kachel relativ zum Spieler). Auch die Schonfrist wächst mit (4,0 / 2,5 / 1,5 s).
+
+### Added
+- **Klick-Test `pacman-stufe-wechsel`:** prüft, dass drei Knöpfe im Spiel liegen, „Normal" markiert ist (1,70×), ein Klick auf „Schwer" sofort 1,25× ergibt und die Markierung mitwandert.
+
 ## [1.9.0] – 2026-12-02
 
 ### Fixed – Pinball (Physik neu)
