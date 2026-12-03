@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.0] – 2026-12-03
+
+### Added
+- **Empfänger wird an die Empfangsbestätigung übergeben.** Der Button „Empfangsbestätigung erstellen"
+  schickt jetzt zusätzlich den Namen mit: bevorzugt den Kunden (Absender) aus den Ticketdaten,
+  ersatzweise eine Person aus dem Ticket-Titel. Die EB-App füllt damit Vorname und Nachname vor und
+  zeigt den Hinweis „Empfänger aus dem Ticket-Absender übernommen – stimmt diese Person?".
+- Steht im Titel eine andere Person (z. B. „… | Zhuoyi Lou zum 01.10.2026"), bietet die EB-App
+  diesen Namen mit einem Klick zum Übernehmen an. Titel ohne Personennamen („Toner für MF-Drucker
+  im Green FabLab", „Sub Case CPU Fan Problems Desktop PC") werden bewusst nicht übernommen.
+
+### Changed
+- Die Übergabe nutzt jetzt `recipient_name`, `name_source` und `title_name`; die EB-App versteht
+  „Nachname, Vorname" aus Znuny und dreht es beim Befüllen richtig.
+
 ## [1.9.1] – 2026-12-03
 
 ### Fixed

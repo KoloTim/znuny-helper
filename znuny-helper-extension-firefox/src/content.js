@@ -5071,10 +5071,117 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return uniqueHardwareEntries(entries);
   }
 
-  function buildEbUrl(caseValue, hardwareLines) {
+  // ---------------------------------------------------------------------
+  // Empfänger für die Empfangsbestätigung
+  //
+  // Meist ist die Person im Ticket-Titel der Abholer, sonst der Absender
+  // (Kunde). Beides ist nur eine Vermutung – die EB-App zeigt deshalb einen
+  // Hinweis und lässt den Namen dort korrigieren.
+  // ---------------------------------------------------------------------
+
+  const EB_NAME_STOPWORDS = new Set([
+    "installation", "übergabe", "uebergabe", "ubergabe", "beschaffung", "lieferung",
+    "bestellung", "anfrage", "reparatur", "austausch", "störung", "stoerung", "problem",
+    "support", "sub", "case", "ticket", "toner", "drucker", "patrone", "kabel", "netzteil",
+    "rechner", "notebook", "laptop", "monitor", "dock", "dockingstation", "maus", "tastatur",
+    "it", "fsp", "caspar", "robot", "roboter", "roboterarm", "miniförderung", "prüfstandsrechner",
+  ]);
+
+  function normalizePersonName(value) {
+    const cleaned = String(value || "")
+      .replace(/[\u00a0\t]+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s,;:|\-–—]+|[\s,;:|\-–—]+$/g, "")
+      .trim();
+
+    if (cleaned.length < 3 || cleaned.length > 60) return "";
+    if (/https?:|@|\d{3,}/.test(cleaned)) return "";
+    if (!/[a-zäöüß]/i.test(cleaned)) return "";
+
+    const words = cleaned.split(" ").filter(Boolean);
+    if (words.length > 4) return "";
+    const meaningful = words.filter((word) => !/^(dr\.?|prof\.?|dipl\.?-?ing\.?|herr|frau)$/i.test(word));
+    if (meaningful.length > 3) return "";
+    if (meaningful.some((word) => EB_NAME_STOPWORDS.has(word.replace(/[.,;:()]+$/g, "").toLowerCase()))) return "";
+
+    return cleaned;
+  }
+
+  function valueForTicketLabel(labels) {
+    const wanted = labels.map((label) => label.toLowerCase());
+    const containers = document.querySelectorAll(
+      "fieldset.TableLike, .TicketInfo, #TicketInfo, .Sidebar, .Content, .TicketZoom"
+    );
+
+    for (const container of containers) {
+      const nodes = container.querySelectorAll("label, th, dt, .Label, .Field");
+      for (const node of nodes) {
+        const text = normalizeText(node.textContent || "")
+          .replace(/[:*]\s*$/, "")
+          .trim()
+          .toLowerCase();
+        if (!wanted.includes(text)) continue;
+
+        let sibling = node.nextElementSibling;
+        while (sibling) {
+          const value = normalizeText(sibling.textContent || "").trim();
+          if (value && !wanted.includes(value.toLowerCase())) return value;
+          sibling = sibling.nextElementSibling;
+        }
+      }
+    }
+    return "";
+  }
+
+  function extractCustomerName() {
+    const fromDom = normalizePersonName(
+      valueForTicketLabel(["kunde", "kundenbenutzer", "customer", "absender", "von"])
+    );
+    if (fromDom) return fromDom;
+
+    const match = getMainText().match(/(?:Kunde|Kundenbenutzer|Kundenname|Customer|Absender)\s*:\s*([^\n]{3,60})/i);
+    return match ? normalizePersonName(match[1]) : "";
+  }
+
+  function extractTitleName() {
+    const titleNode = document.querySelector(".Headline h1, .Headline, .TicketTitle, h1");
+    const title = normalizeText(titleNode?.textContent || document.title || "");
+    const parts = title
+      .split(/[|>–—]/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .reverse();
+
+    for (const part of parts) {
+      const withoutDate = part
+        .replace(/\b(zum|am|bis|ab|für|fuer|von)\b[^,]*$/i, "")
+        .replace(/\([^)]*\)/g, " ")
+        .trim();
+      const candidate = normalizePersonName(withoutDate);
+      if (candidate) return candidate;
+    }
+    return "";
+  }
+
+  function buildEbRecipient() {
+    const customer = extractCustomerName();
+    const titleName = extractTitleName();
+    if (customer) return { name: customer, source: "sender", titleName };
+    if (titleName) return { name: titleName, source: "title", titleName };
+    return { name: "", source: "", titleName };
+  }
+
+  function buildEbUrl(caseValue, hardwareLines, recipient) {
     const params = new URLSearchParams();
     if (caseValue) params.set("case", caseValue);
     if (hardwareLines.length > 0) params.set("hardware_text", hardwareLines.join("\n"));
+    if (recipient?.name) {
+      params.set("recipient_name", recipient.name);
+      if (recipient.source) params.set("name_source", recipient.source);
+      if (recipient.titleName && recipient.titleName !== recipient.name) {
+        params.set("title_name", recipient.titleName);
+      }
+    }
     return `${EB_BASE_URL}?${params.toString()}`;
   }
 
@@ -5128,7 +5235,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       }
 
       // "noopener" so the external EB page cannot reach back into the ticket page.
-      window.open(buildEbUrl(caseValue, hardwareLines), "_blank", "noopener");
+      window.open(buildEbUrl(caseValue, hardwareLines, buildEbRecipient()), "_blank", "noopener");
     });
 
     target.prepend(button);
