@@ -508,6 +508,59 @@ const szenarien = [
   },
 
   {
+    name: "suchergebnis-nachladen",
+    seite: "agent-suchergebnis",
+    beschreibung: "Infinite Scroll laedt schon auf der ersten Ergebnisseite nach",
+    schritte: async (w) => {
+      const start = await w.anzahl("table.Overview tbody tr");
+      await w.pruefe("Seite 1 zeigt Zeilen", start >= 3, `${start} Zeilen`);
+
+      await w.evalJs("window.scrollTo(0, document.body.scrollHeight); true");
+      const wuchs = await w.warteAuf(
+        "document.querySelectorAll('table.Overview tbody tr').length >= 6",
+        12000
+      );
+      const nachSeite2 = await w.anzahl("table.Overview tbody tr");
+      await w.pruefe(
+        "Seite 2 wurde nachgeladen",
+        wuchs && nachSeite2 >= 6,
+        `${start} -> ${nachSeite2} Zeilen`
+      );
+
+      await w.evalJs("window.scrollTo(0, document.body.scrollHeight); true");
+      const alle = await w.warteAuf(
+        "document.querySelectorAll('table.Overview tbody tr').length >= 8",
+        12000
+      );
+      const gesamt = await w.anzahl("table.Overview tbody tr");
+      await w.pruefe("Seite 3 wurde nachgeladen", alle && gesamt >= 8, `${gesamt} Zeilen`);
+
+      const ids = JSON.parse(
+        await w.evalJs(`JSON.stringify(
+          [...document.querySelectorAll('table.Overview tbody tr')]
+            .map(tr => (tr.textContent.match(/\\d{16}/) || [''])[0])
+        )`)
+      );
+      await w.pruefe("Keine Zeile doppelt", new Set(ids).size === ids.length, `${ids.length} Zeilen`);
+      // Die Ticketnummern 200004 und 200008 stehen nur auf Seite 2 und 3.
+      await w.pruefe(
+        "Zeilen stammen aus spaeteren Seiten",
+        ids.includes("2026120100000004") && ids.includes("2026120100000008"),
+        ids.slice(-3).join(", ")
+      );
+      await w.pruefe(
+        "Kein Fehlertext",
+        !(await w.evalJs(
+          `(document.getElementById('zh-infinite-scroll-status')?.textContent || '').includes('konnten nicht')`
+        )),
+        await w.evalJs(
+          `document.getElementById('zh-infinite-scroll-status')?.textContent || '(kein Status)'`
+        )
+      );
+    },
+  },
+
+  {
     name: "adventskranz-klick",
     seite: "agent-uebersicht",
     beschreibung: "Klick auf den groesseren Kranz startet weiterhin Pac-Man",

@@ -258,9 +258,10 @@ const bundle = NEEDED.map(extractDeclaration).join("\n");
 const build = new Function(
   "window",
   "document",
+  "SEITEN_PARAM_PATTERN",
   `${bundle}\nreturn { ${NEEDED.filter((n) => !/^[A-Z_]+$/.test(n)).join(", ")} };`
 );
-const api = build(fakeWindow, fakeDocument);
+const api = build(fakeWindow, fakeDocument, /[?;&]([A-Za-z]*)Page=(\d+)/i);
 
 /* ---------- Testgeruest ---------- */
 let passed = 0;
@@ -1534,6 +1535,47 @@ check("Pinball: Aussenbahnen schliessen die Ecken",
   true);
 // Seit 1.9.0 schiebt der Haenger-Schutz die Kugel sanft zur Mitte (statt eines
 // Zufallsstosses nach oben) und setzt sie nach drei Versuchen zurueck.
+// Die Suchergebnisseite paginiert ueber SearchPage=, nicht ueber Page=.
+// Vorher wurde sie nicht erkannt - deshalb lief das Nachladen erst ab Seite 2.
+const SEITEN_PARAM_PATTERN = /[?;&]([A-Za-z]*)Page=(\d+)/i;
+const getPageNumberFromUrl = new Function(
+  "SEITEN_PARAM_PATTERN",
+  `${extractDeclaration("getPageNumberFromUrl")}\nreturn getPageNumberFromUrl;`
+)(SEITEN_PARAM_PATTERN);
+const urlSupportsPageParam = new Function(
+  "SEITEN_PARAM_PATTERN",
+  `${extractDeclaration("urlSupportsPageParam")}\nreturn urlSupportsPageParam;`
+)(SEITEN_PARAM_PATTERN);
+const setUrlPageNumber = new Function(
+  "SEITEN_PARAM_PATTERN",
+  `${extractDeclaration("setUrlPageNumber")}\nreturn setUrlPageNumber;`
+)(SEITEN_PARAM_PATTERN);
+
+const SUCH_SEITE3 = "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=3";
+check("Suchseite: Seitenzahl aus SearchPage", getPageNumberFromUrl(SUCH_SEITE3), 3);
+check("Suchseite: SearchPage wird als Seitenparameter erkannt",
+  urlSupportsPageParam(SUCH_SEITE3), true);
+check("Suchseite: naechste Seite behaelt das Praefix",
+  setUrlPageNumber(SUCH_SEITE3, 4),
+  "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=4");
+check("Klassische Liste: Page= funktioniert weiter",
+  getPageNumberFromUrl("https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketQueue;Page=2"), 2);
+check("Klassische Liste: Page= wird ersetzt, nicht verdoppelt",
+  setUrlPageNumber("https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketQueue;Page=2", 3),
+  "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketQueue;Page=3");
+check("Erste Seite ohne Parameter ergibt 0",
+  getPageNumberFromUrl("https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results"), 0);
+check("Nachladen gibt beim ersten Aufbau nicht auf",
+  !source.includes("done: !nextUrl") &&
+    source.includes("if (!infiniteScrollState.hasLoadedPage) enableTicketListInfiniteScroll();"),
+  true);
+check("Keine erfundene Seite ohne weiteren Pager",
+  source.includes("const gibtEsWeitere = hasMoreTicketListPages(nextDoc, loadedPage);"),
+  true);
+check("Aktuelle Seite kommt beim Pager-Check vom Aufrufer",
+  source.includes("currentPageOverride > 0 ? currentPageOverride : getPaginationPageNumber(doc, window.location.href)"),
+  true);
+
 check("Pinball: Haenger-Schutz vorhanden",
   source.includes("stillZeit") &&
     /stillZeit > 2/.test(source) &&

@@ -9,6 +9,14 @@
 
   const releases = [
     {
+      version: "1.10.2",
+      items: [
+        "Infinite Scroll lädt jetzt schon auf der ersten Suchergebnisseite nach. Die Suche blättert über „SearchPage“ – erkannt wurde bisher nur „Page“, deshalb kam immer wieder Seite 1 zurück und das Nachladen endete still.",
+        "Wird die Liste erst nach dem Skriptaufbau gefüllt, gilt sie nicht mehr sofort als „fertig“; die Erweiterung sieht bis zu 20-mal nach.",
+        "Auf der letzten Seite wird keine weitere Seite mehr erfunden – dort steht jetzt „Alle Tickets geladen.“ statt einer Fehlermeldung."
+      ]
+    },
+    {
       version: "1.9.1",
       items: [
         "Pac-Man: Die Schwierigkeit steht jetzt oben rechts im Spiel selbst (Leicht / Normal / Schwer) und wirkt sofort – vorher lag sie nur im Popup, weit unten und praktisch unauffindbar.",

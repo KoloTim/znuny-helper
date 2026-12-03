@@ -38,6 +38,20 @@
       "beobachtet": [".zh-badge", ".zh-category-manage-btn"]
     },
     {
+      "name": "agent-suchergebnis",
+      "beschreibung": "Suchergebnisse (Seite 1 ohne Seitenparameter) inkl. Nachladen ueber SearchPage",
+      "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results",
+      "datei": "agent-suchergebnis.html",
+      "beobachtet": [".zh-infinite-scroll-status"],
+      "folgeseiten": {
+        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=1": "agent-suchergebnis.html",
+        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=2": "agent-suchergebnis-seite2.html",
+        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=3": "agent-suchergebnis-seite3.html",
+        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results&SearchPage=2": "agent-suchergebnis-seite2.html",
+        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results&SearchPage=3": "agent-suchergebnis-seite3.html"
+      }
+    },
+    {
       "name": "agent-suche",
       "beschreibung": "Suchdialog (Ticketnummer-Suche)",
       "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch",

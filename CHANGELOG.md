@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.2] – 2026-12-03
+
+### Fixed
+- **Infinite Scroll auf der ersten Ergebnisseite – echte Ursache gefunden.** 1.10.1 hat die nächste Seite zwar abgeleitet, aber für die Suche den falschen Parameter gebaut: Die Suchergebnisseite paginiert über **`SearchPage=`**, erkannt wurde nur `Page=`. Der abgeleitete Aufruf (`...;Page=2`) lieferte deshalb wieder Seite 1, die Zeilen waren Duplikate, und das Nachladen endete stillschweigend.
+  - Seitenparameter werden jetzt generisch erkannt (`Page=`, `SearchPage=`, jeder Präfix), inklusive korrektem Ersetzen unter Beibehaltung des Präfix.
+  - Auf der ersten Seite gibt der Aufbau **nicht mehr sofort auf**: Fehlt beim Skriptstart noch Pager oder Tabelle, wurde die Liste bisher als „fertig" markiert und blieb es. Jetzt wird bis zu 20-mal nachgesehen (Puls jede Sekunde), solange noch keine Seite nachgeladen wurde.
+  - `hasMoreTicketListPages` bekommt die **logische** Seitenzahl vom Aufrufer. Vorher las sie die Adresse des Dokuments – die beim Nachladen auf Seite 1 stehen bleibt – und hielt die Liste deshalb nie für zu Ende.
+  - Es wird keine Seite mehr erfunden, wenn der Pager keine weitere anbietet: Auf der letzten Seite entstand sonst `SearchPage=4`, der Aufruf lief ins Leere und die Anzeige meldete einen Ladefehler statt „Alle Tickets geladen.".
+- **`MAX_VERSION` war in 1.10.1 nicht mitgezogen** (Dateien 1.10.1, Prüfung 1.9.1). Der Versionstest schlug dadurch fehl; beide Stellen werden jetzt gemeinsam gepflegt.
+
+### Added
+- **Fixture und Test für die Suchergebnisseite:** `agent-suchergebnis` (drei Seiten, Pager über `SearchPage=`, erste Seite ohne Seitenparameter) und das Klick-Szenario `suchergebnis-nachladen`. Es prüft, dass ab Seite 1 nachgeladen wird, alle Zeilen aus den Folgeseiten stammen, keine doppelt ist und am Ende „Alle Tickets geladen." steht. Diese Abdeckung fehlte – der Fehler war für die Tests unsichtbar.
+- **Sieben Einzelprüfungen** für die Seitenparameter-Erkennung (`SearchPage` erkennen, Präfix beim Ersetzen behalten, erste Seite = 0, `Page=` unverändert).
+
 ## [1.10.1] – 2026-12-03
 
 ### Fixed

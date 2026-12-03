@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!-- FIXTURE (synthetisch) - Suchergebnisseite, Seite 2. -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Suchergebnisse - Seite 2 - OTRS</title>
+  <style>
+    body { font: 13px/1.45 -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; background: #f4f5f7; color: #1c1b29; }
+    #MainBox { max-width: 1180px; margin: 24px auto; background: #fff; border: 1px solid #d6d6d6; border-radius: 6px; }
+    .Header { padding: 12px 18px; border-bottom: 1px solid #e3e3e3; }
+    .Header h1 { margin: 0; font-size: 16px; }
+    .Content { padding: 16px 18px 22px; }
+    table.Overview { width: 100%; border-collapse: collapse; }
+    table.Overview th { text-align: left; font-size: 11px; text-transform: uppercase; color: #5d5d6b; border-bottom: 2px solid #d6d6d6; padding: 6px 8px; }
+    table.Overview td { padding: 7px 8px; border-bottom: 1px solid #ececec; vertical-align: top; }
+    a { color: #1f5f9f; }
+    .Pagination { margin-top: 14px; display: flex; gap: 6px; }
+    .Pagination a { padding: 2px 7px; border: 1px solid #ccc; border-radius: 3px; text-decoration: none; }
+  </style>
+</head>
+<body>
+<div id="MainBox" class="MainBox">
+  <div class="Header"><h1>Suchergebnisse</h1></div>
+  <div class="Content">
+    <p class="SeitenInfo">Seite: 1 2 3 &gt;&gt;</p>
+    <table class="Overview">
+      <thead>
+        <tr><th>Ticket</th><th>Alter</th><th>Betreff</th><th>Von</th><th>Status</th><th>Queue</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="index.pl?Action=AgentTicketZoom;TicketID=200004">2026120100000004</a></td>
+          <td>2 d</td><td>Monitor flackert</td><td>Dieter Delta</td><td>offen</td><td>Hardware</td>
+        </tr>
+        <tr>
+          <td><a href="index.pl?Action=AgentTicketZoom;TicketID=200005">2026120100000005</a></td>
+          <td>3 d</td><td>Mailbox voll</td><td>Emil Epsilon</td><td>neu</td><td>Mail</td>
+        </tr>
+        <tr>
+          <td><a href="index.pl?Action=AgentTicketZoom;TicketID=200006">2026120100000006</a></td>
+          <td>4 d</td><td>Beamer ohne Signal</td><td>Frida Zeta</td><td>warten</td><td>Raumtechnik</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="Pagination">
+      <a href="index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=1">1</a>
+      <a href="index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=2">2</a>
+      <a href="index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=3">3</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

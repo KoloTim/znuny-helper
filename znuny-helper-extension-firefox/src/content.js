@@ -7103,15 +7103,21 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     }
   }
 
+  // Seitenzahlen stecken je nach Ansicht in "Page=", "SearchPage=" oder einem
+  // anderen Praefix. Die Suchergebnisseite paginiert ueber SearchPage - mit dem
+  // alten Muster "Page=" wurde sie nie erkannt, und auf der ersten Seite (ohne
+  // Parameter) lief das Nachladen deshalb ins Leere.
+  const SEITEN_PARAM_PATTERN = /[?;&]([A-Za-z]*)Page=(\d+)/i;
+
   function getPageNumberFromUrl(url) {
     const decoded = String(url || "").replace(/%3B/gi, ";").replace(/%3D/gi, "=");
-    const match = decoded.match(/[?;&]Page=(\d+)/i);
-    return match ? Number(match[1]) : 0;
+    const match = decoded.match(SEITEN_PARAM_PATTERN);
+    return match ? Number(match[2]) : 0;
   }
 
   function urlSupportsPageParam(url) {
     const decoded = String(url || "").replace(/%3B/gi, ";").replace(/%3D/gi, "=");
-    return /[?;&]Page=\d+/i.test(decoded);
+    return SEITEN_PARAM_PATTERN.test(decoded);
   }
 
   // A "next page" of a ticket list is always the same Znuny action with a different
@@ -7202,8 +7208,11 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
   function setUrlPageNumber(url, page) {
     const decoded = String(url || "").replace(/%3B/gi, ";").replace(/%3D/gi, "=");
-    if (/[?;&]Page=\d+/i.test(decoded)) {
-      return decoded.replace(/([?;&])Page=\d+/i, `$1Page=${page}`);
+    if (SEITEN_PARAM_PATTERN.test(decoded)) {
+      // Praefix beibehalten: aus "SearchPage=2" wird "SearchPage=3".
+      return decoded.replace(SEITEN_PARAM_PATTERN, (treffer) =>
+        treffer.replace(/=(\d+)$/, `=${page}`)
+      );
     }
 
     const [beforeHash, hash = ""] = decoded.split("#");
@@ -7211,14 +7220,20 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return `${beforeHash}${separator}Page=${page}${hash ? `#${hash}` : ""}`;
   }
 
-  function hasMoreTicketListPages(doc = document) {
+  function hasMoreTicketListPages(doc = document, currentPageOverride = 0) {
     const pager = doc.querySelector(".Pagination, .OverviewActions");
     if (!pager) return false;
 
     const text = getElementText(pager);
     if (/>>|›|»|weiter|next/i.test(text)) return true;
 
-    const currentPage = getPaginationPageNumber(doc, window.location.href) || 1;
+    // Die aktuelle Seite muss vom Aufrufer kommen: Beim Nachladen bleibt die
+    // Adresse des Dokuments auf Seite 1 stehen, der Pager zeigt aber schon
+    // Seite 3. Mit der Adresse allein galt die Liste deshalb nie als zu Ende.
+    const currentPage = Math.max(
+      1,
+      currentPageOverride > 0 ? currentPageOverride : getPaginationPageNumber(doc, window.location.href)
+    );
     return [...text.matchAll(/\b(\d+)\b/g)].some((match) => Number(match[1]) > currentPage);
   }
 
@@ -7283,7 +7298,10 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       /^(weiter|next|nächste|naechste)/i.test(item.title)
     );
 
-    const currentPage = currentPageOverride > 0 ? currentPageOverride : getPaginationPageNumber(doc, baseUrl);
+    const currentPage = Math.max(
+      1,
+      currentPageOverride > 0 ? currentPageOverride : getPaginationPageNumber(doc, baseUrl)
+    );
 
     const numericLinks = links
       .map((item) => {
@@ -7293,7 +7311,10 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       .filter((item) => item.page > 0)
       .sort((left, right) => left.page - right.page);
 
-    if (currentPage > 0) {
+    // Immer von einer bekannten Seite aus rechnen. Ohne Seitenzahl in der URL
+    // (erste Ergebnisseite) war currentPage vorher 0, und dann wurde der
+    // kleinste Link zurueckgegeben - also Seite 1, die man schon sieht.
+    {
       const target = numericLinks.find((item) => item.page === currentPage + 1);
       if (target) return target.href;
 
@@ -7301,10 +7322,6 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
       return numericLinks.find((item) => item.page > currentPage)?.href || "";
     }
-
-    if (explicitNext) return explicitNext.href;
-
-    return numericLinks[0]?.href || "";
   }
 
   // Leitet die nächste Seite ab, wenn der Pager keine brauchbare URL liefert.
@@ -7586,11 +7603,16 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       const nextPage = loadedPage + 1;
       let followingUrl = findNextTicketListUrl(nextDoc, loadedUrl, loadedPage);
       if (followingUrl && normalizeListUrl(followingUrl) === normalizeListUrl(loadedUrl)) followingUrl = "";
-      if (!followingUrl && infiniteScrollState.pageParamSupported && urlSupportsPageParam(loadedUrl)) {
+      // Nur dann eine Seite erfinden, wenn der Pager tatsaechlich weitere Seiten
+      // anbietet. Ohne diese Bremse wurde auf der letzten Seite "SearchPage=4"
+      // gebaut, die es nicht gibt - die Liste meldete dann einen Ladefehler
+      // statt "Alle Tickets geladen.".
+      const gibtEsWeitere = hasMoreTicketListPages(nextDoc, loadedPage);
+      if (!followingUrl && gibtEsWeitere && infiniteScrollState.pageParamSupported && urlSupportsPageParam(loadedUrl)) {
         const derived = setUrlPageNumber(loadedUrl, nextPage);
         if (normalizeListUrl(derived) !== normalizeListUrl(loadedUrl)) followingUrl = derived;
       }
-      if (!followingUrl && infiniteScrollState.startHitStep) {
+      if (!followingUrl && gibtEsWeitere && infiniteScrollState.startHitStep) {
         const startHit = getStartHitFromUrl(loadedUrl);
         if (startHit > 0) {
           const derived = replaceStartHit(loadedUrl, startHit + infiniteScrollState.startHitStep);
@@ -7659,7 +7681,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       const startPage = getPageNumberFromUrl(currentUrl) ||
         getPageNumberFromStartHit(getStartHitFromUrl(currentUrl), startHitStep) || 1;
       let nextUrl = resolveNextTicketListUrl(currentUrl, startPage);
-      if (!nextUrl && hasMoreTicketListPages(document)) {
+      if (!nextUrl && hasMoreTicketListPages(document, startPage)) {
         nextUrl = deriveNextPageUrl(currentUrl, startPage, startHitStep);
         alternativeNextUrl = nextUrl
           ? deriveAlternativeNextUrl(currentUrl, startPage, startHitStep, nextUrl)
@@ -7671,7 +7693,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         enabledUrl: currentUrl,
         nextUrl,
         loading: false,
-        done: !nextUrl,
+        done: false,
         bound: infiniteScrollState.bound,
         hasLoadedPage: false,
         currentPage: startPage,
@@ -7687,26 +7709,36 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         pollTimer: 0
       };
       setInfiniteScrollStatus("");
-    } else if (!infiniteScrollState.nextUrl && !infiniteScrollState.hasLoadedPage && !infiniteScrollState.loading && !infiniteScrollState.done) {
+    } else if (!infiniteScrollState.nextUrl && !infiniteScrollState.hasLoadedPage && !infiniteScrollState.loading) {
       // Only recover nextUrl from the live DOM before any page has loaded (pagination
       // can render late). Afterward the live pager is stale and re-checking it here
       // would keep resetting an already-exhausted or in-flight state.
-      const startPage = infiniteScrollState.currentPage || getPageNumberFromUrl(currentUrl) || 1;
-      let alternativeNextUrl = "";
-      let nextUrl = resolveNextTicketListUrl(currentUrl, startPage);
-      if (!nextUrl && hasMoreTicketListPages(document)) {
-        nextUrl = deriveNextPageUrl(currentUrl, startPage, infiniteScrollState.startHitStep);
-        alternativeNextUrl = nextUrl
-          ? deriveAlternativeNextUrl(currentUrl, startPage, infiniteScrollState.startHitStep, nextUrl)
-          : "";
-      }
-      if (nextUrl && !isTrustedNextPageUrl(currentUrl, nextUrl)) nextUrl = "";
-      if (nextUrl) {
-        infiniteScrollState.currentPage = startPage;
-        infiniteScrollState.nextUrl = nextUrl;
-        infiniteScrollState.alternativeNextUrl = alternativeNextUrl;
-        infiniteScrollState.done = false;
-        if (urlSupportsPageParam(nextUrl)) infiniteScrollState.pageParamSupported = true;
+      infiniteScrollState.resolveVersuche = (infiniteScrollState.resolveVersuche || 0) + 1;
+      // Auf der ersten Ergebnisseite wird die Tabelle teils erst nach dem
+      // Skriptaufbau gefuellt. Frueher galt die Liste dann sofort als fertig
+      // ("done"), und das Nachladen war dauerhaft tot - genau deshalb lief es
+      // erst ab der zweiten Seite. Jetzt wird bis zu 20-mal nachgesehen.
+      if (infiniteScrollState.resolveVersuche > 20) {
+        infiniteScrollState.done = true;
+      } else {
+        const startPage = infiniteScrollState.currentPage || getPageNumberFromUrl(currentUrl) || 1;
+        let alternativeNextUrl = "";
+        let nextUrl = resolveNextTicketListUrl(currentUrl, startPage);
+        if (!nextUrl && hasMoreTicketListPages(document, startPage)) {
+          nextUrl = deriveNextPageUrl(currentUrl, startPage, infiniteScrollState.startHitStep);
+          alternativeNextUrl = nextUrl
+            ? deriveAlternativeNextUrl(currentUrl, startPage, infiniteScrollState.startHitStep, nextUrl)
+            : "";
+        }
+        if (nextUrl && !isTrustedNextPageUrl(currentUrl, nextUrl)) nextUrl = "";
+        if (nextUrl) {
+          infiniteScrollState.currentPage = startPage;
+          infiniteScrollState.nextUrl = nextUrl;
+          infiniteScrollState.alternativeNextUrl = alternativeNextUrl;
+          infiniteScrollState.done = false;
+          infiniteScrollState.resolveVersuche = 0;
+          if (urlSupportsPageParam(nextUrl)) infiniteScrollState.pageParamSupported = true;
+        }
       }
     }
 
@@ -7723,7 +7755,12 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     // listener can miss the moment a short page grows, so poll as a fallback.
     if (!infiniteScrollState.pollTimer) {
       infiniteScrollState.pollTimer = window.setInterval(() => {
-        if (!settings.ticketListInfiniteScroll || infiniteScrollState.done) return;
+        if (!settings.ticketListInfiniteScroll) return;
+        // Solange noch keine Seite nachgeladen wurde, weiter nach einem Pager
+        // suchen. Das ist der Fall "erste Ergebnisseite": Tabelle und Pager
+        // entstehen dort spaeter als das Skript.
+        if (!infiniteScrollState.hasLoadedPage) enableTicketListInfiniteScroll();
+        if (infiniteScrollState.done) return;
         maybeLoadNextTicketListPage();
       }, INFINITE_SCROLL_POLL_MS);
     }
