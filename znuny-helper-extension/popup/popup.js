@@ -452,6 +452,23 @@
         zeilen.push(`Spalten: ${daten.ticketliste.spalten.join(" | ")}`);
       }
       zeilen.push("");
+      zeilen.push("Nachladen (Infinite Scroll):");
+      if (daten.unendlich) {
+        const u = daten.unendlich;
+        zeilen.push(`  Liste erkannt: ${u.listeErkannt ? "ja" : "nein"} (${u.tabelleKlasse}, ${u.zeilen} Zeilen)`);
+        zeilen.push(`  Pager: ${u.pagerGefunden ? `"${u.pagerText}"` : "nicht gefunden"}`);
+        zeilen.push(`  Werkzeugleiste (OverviewActions): ${u.werkzeugleiste ? "ja" : "nein"}`);
+        zeilen.push(`  Weitere Seiten laut Pager: ${u.weitereSeiten ? "ja" : "nein"}, Zustand: ${u.zustand}`);
+        if (u.pagerLinks.length) {
+          zeilen.push("  Pager-Links:");
+          u.pagerLinks.forEach((link) => zeilen.push(`    ${link}`));
+        } else {
+          zeilen.push("  Pager-Links: keine");
+        }
+      } else {
+        zeilen.push("  keine Angabe (aeltere Version?)");
+      }
+      zeilen.push("");
       zeilen.push("Weihnachtsdeko:");
       if (daten.deko) {
         const deko = daten.deko;

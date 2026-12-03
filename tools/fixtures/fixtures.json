@@ -38,6 +38,13 @@
       "beobachtet": [".zh-badge", ".zh-category-manage-btn"]
     },
     {
+      "name": "agent-feste-tickets",
+      "beschreibung": "Feste Tickets ohne weitere Seiten (Werkzeugleiste wie in der echten Aufnahme)",
+      "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketLockedView;Filter=All;SortBy=Age",
+      "datei": "agent-feste-tickets.html",
+      "beobachtet": [".zh-infinite-scroll-status"]
+    },
+    {
       "name": "agent-suchergebnis",
       "beschreibung": "Suchergebnisse (Seite 1 ohne Seitenparameter) inkl. Nachladen ueber SearchPage",
       "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results",

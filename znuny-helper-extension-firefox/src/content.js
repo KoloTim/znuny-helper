@@ -7206,7 +7206,23 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return Number((getElementText(pager || doc.body)).match(/(?:Seite|Page):\s*(\d+)/i)?.[1] || 0);
   }
 
-  function setUrlPageNumber(url, page) {
+  // Wie heisst der Seitenparameter dieser Ansicht? Die Suche nutzt SearchPage,
+  // die klassischen Listen Page, manche Ansichten StartHit. Wird beim Ableiten
+  // einer Seite gebraucht, damit nicht "Page=2" an eine Suche gehaengt wird.
+  function seitenParameterName(doc = document) {
+    for (const link of doc.querySelectorAll(".Pagination a")) {
+      const href = decodeUrlSeparators(link.getAttribute("href") || "");
+      const treffer = href.match(/[?;&]([A-Za-z]*Page)=\d+/i);
+      if (treffer) return treffer[1] || "Page";
+    }
+    // Ohne Pager-Links entscheidet die Aktion: Die Suche blaettert ueber
+    // SearchPage, die klassischen Listen ueber Page.
+    const action = getActionFromUrl(window.location.href);
+    if (/TicketSearch$/i.test(action)) return "SearchPage";
+    return "Page";
+  }
+
+  function setUrlPageNumber(url, page, name = "Page") {
     const decoded = String(url || "").replace(/%3B/gi, ";").replace(/%3D/gi, "=");
     if (SEITEN_PARAM_PATTERN.test(decoded)) {
       // Praefix beibehalten: aus "SearchPage=2" wird "SearchPage=3".
@@ -7220,21 +7236,34 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return `${beforeHash}${separator}Page=${page}${hash ? `#${hash}` : ""}`;
   }
 
+  // Znuny zeigt im Pager Text wie "1-3 von 3" oder "1-25 von 120". Die Zahl 3
+  // ist hier die letzte angezeigte Position, nicht die Seitenzahl - die alte
+  // Zahlenjagd hielt "3 > 1" fuer eine weitere Seite und baute dann eine Seite,
+  // die es nicht gibt. Genau das erzeugte die Fehlermeldung in der Liste, in der
+  // gar nichts nachzuladen ist.
+  function pagerZeigtWeitere(text) {
+    const bereich = text.match(/(\d+)\s*-\s*(\d+)\s*von\s*(\d+)/i);
+    if (bereich) return Number(bereich[2]) < Number(bereich[3]);
+    return />>|›|»|≫|weiter|next/i.test(text);
+  }
+
   function hasMoreTicketListPages(doc = document, currentPageOverride = 0) {
     const pager = doc.querySelector(".Pagination, .OverviewActions");
     if (!pager) return false;
 
-    const text = getElementText(pager);
-    if (/>>|›|»|weiter|next/i.test(text)) return true;
+    if (pagerZeigtWeitere(getElementText(pager))) return true;
 
-    // Die aktuelle Seite muss vom Aufrufer kommen: Beim Nachladen bleibt die
-    // Adresse des Dokuments auf Seite 1 stehen, der Pager zeigt aber schon
-    // Seite 3. Mit der Adresse allein galt die Liste deshalb nie als zu Ende.
+    // Nur echte Pager-Links zaehlen. Freitext im Werkzeugkasten (z. B.
+    // "Ansicht: S M L") enthaelt Zahlen, die keine Seiten sind.
+    const linkZahlen = [...doc.querySelectorAll(".Pagination a")]
+      .map((link) => Number((link.textContent || "").trim()))
+      .filter((zahl) => Number.isFinite(zahl) && zahl > 0);
+
     const currentPage = Math.max(
       1,
       currentPageOverride > 0 ? currentPageOverride : getPaginationPageNumber(doc, window.location.href)
     );
-    return [...text.matchAll(/\b(\d+)\b/g)].some((match) => Number(match[1]) > currentPage);
+    return linkZahlen.some((zahl) => zahl > currentPage);
   }
 
   function extractPaginationTarget(link, baseUrl) {
@@ -7261,12 +7290,12 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
   }
 
   function findNextTicketListUrl(doc = document, baseUrl = window.location.href, currentPageOverride = 0) {
-    // Prefer the pager container so unrelated toolbar links are ignored. The
-    // search results and the regular list both render their pager inside
-    // ".OverviewActions" / ".Pagination".
-    const pagerContainers = [...doc.querySelectorAll(".Pagination, .OverviewActions")];
-    const scoped = pagerContainers.length > 0;
-    const scope = scoped ? pagerContainers : [doc];
+    // Nur .Pagination ist ein Pager. .OverviewActions ist die Werkzeugleiste
+    // ("Sammelaktion", Ansicht S/M/L) - deren Links aendern die Ansicht, nicht
+    // die Seite. Frueher wurden sie als "naechste Seite" geladen: dieselben
+    // Zeilen, Fehlermeldung, Dauerwiederholung - auch in Listen ohne Nachladen.
+    const pagerContainers = [...doc.querySelectorAll(".Pagination")];
+    const scope = pagerContainers.length > 0 ? pagerContainers : [doc];
 
     const links = [];
     scope.forEach((container) => {
@@ -7277,10 +7306,12 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         // Never follow a pager link that leaves the ticket list actions.
         if (!LIST_PAGER_ACTION_PATTERN.test(decodeUrlSeparators(href))) return;
 
-        // Outside a real pager container every link of the page is a candidate,
-        // including toolbar actions. Accept one only if it stays on the current
-        // action and carries an actual page/offset parameter.
-        if (!scoped && !isTrustedNextPageUrl(baseUrl, href, true)) return;
+        // Ein Kandidat muss die Seitenposition aendern. Ein Link, der nur
+        // Ansicht, Sortierung oder Filter umstellt, ist keine naechste Seite.
+        if (!urlSupportsPageParam(href) && getStartHitFromUrl(href) <= 0) return;
+
+        // Auch innerhalb eines Pagers nie eine fremde Aktion folgen.
+        if (!isTrustedNextPageUrl(baseUrl, href, true)) return;
 
         links.push({
           href,
@@ -7339,7 +7370,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       return replaceStartHit(currentUrl, startHit > 0 ? startHit + startHitStep : startHitStep);
     }
 
-    return setUrlPageNumber(currentUrl, page + 1);
+    // Auf der ersten Seite fehlt der Parameter. Welcher Name gilt, verraet der
+    // Pager (SearchPage bei der Suche, Page bei den klassischen Listen).
+    return setUrlPageNumber(currentUrl, page + 1, seitenParameterName());
   }
 
   // Manche Ansichten paginieren über Page=, andere über StartHit=. Auf Seite 1
@@ -7758,11 +7791,23 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         if (!settings.ticketListInfiniteScroll) return;
         // Solange noch keine Seite nachgeladen wurde, weiter nach einem Pager
         // suchen. Das ist der Fall "erste Ergebnisseite": Tabelle und Pager
-        // entstehen dort spaeter als das Skript.
-        if (!infiniteScrollState.hasLoadedPage) enableTicketListInfiniteScroll();
+        // entstehen dort spaeter als das Skript. Nach einem Fehlversuch wird
+        // nicht weiter gesucht - sonst blinkt die Statuszeile im Sekundentakt.
+        if (!infiniteScrollState.hasLoadedPage && infiniteScrollState.failCount === 0) {
+          enableTicketListInfiniteScroll();
+        }
         if (infiniteScrollState.done) return;
         maybeLoadNextTicketListPage();
       }, INFINITE_SCROLL_POLL_MS);
+    }
+
+    // Zustand nach aussen sichtbar machen (Tests, Ferndiagnose): "ruhig" heisst
+    // "nichts nachzuladen", "weiter" heisst "naechste Seite bekannt".
+    const wurzel = document.documentElement;
+    if (wurzel) {
+      wurzel.dataset.zhInfiniteScroll = infiniteScrollState.nextUrl
+        ? `weiter|${infiniteScrollState.currentPage}`
+        : "ruhig";
     }
 
     window.setTimeout(maybeLoadNextTicketListPage, 120);
@@ -7771,6 +7816,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
   function disableTicketListInfiniteScroll() {
     document.getElementById("zh-infinite-scroll-status")?.remove();
     removeStyle("zh-infinite-scroll-style");
+    delete document.documentElement.dataset.zhInfiniteScroll;
     if (infiniteScrollState.pollTimer) window.clearInterval(infiniteScrollState.pollTimer);
     // Reset the complete loading state. Leaving "enabledUrl" behind made the
     // re-enable path skip its initialisation, and a leftover "done" flag kept the
@@ -13096,6 +13142,31 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
   }
 
+  // Zustand des Nachladens fuer den Diagnosebericht. Genau diese Angaben haben
+  // gefehlt, als das Nachladen dreimal nicht zu erklaeren war: Man sieht, ob
+  // Tabelle und Pager erkannt wurden, was im Pager steht und welche Links er hat.
+  function diagnoseUnendlich() {
+    const pager = document.querySelector(".Pagination");
+    const tabelle = findTicketTable();
+    const links = pager
+      ? [...pager.querySelectorAll("a")]
+          .map((link) => decodeUrlSeparators(link.getAttribute("href") || ""))
+          .filter(Boolean)
+          .slice(0, 8)
+      : [];
+    return {
+      listeErkannt: Boolean(tabelle),
+      tabelleKlasse: tabelle ? tabelle.className || "(ohne Klasse)" : "",
+      zeilen: tabelle ? tabelle.querySelectorAll("tbody tr").length : 0,
+      pagerGefunden: Boolean(pager),
+      pagerText: pager ? getElementText(pager).replace(/\s+/g, " ").trim().slice(0, 80) : "",
+      pagerLinks: links,
+      werkzeugleiste: Boolean(document.querySelector(".OverviewActions")),
+      weitereSeiten: hasMoreTicketListPages(document),
+      zustand: document.documentElement.dataset.zhInfiniteScroll || "(keiner)"
+    };
+  }
+
   function buildDiagnoseBericht() {
     return {
       version: api.runtime.getManifest?.().version || "?",
@@ -13110,6 +13181,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // Zustand der Weihnachtsdeko: Damit laesst sich aus der Ferne klaeren,
       // warum der Schnee auf einem anderen Rechner nicht laeuft.
       deko: diagnoseDeko(),
+      unendlich: diagnoseUnendlich(),
       einstellungen: { ...settings },
       fehler: diagnoseFehler.slice()
     };

@@ -1567,7 +1567,26 @@ check("Erste Seite ohne Parameter ergibt 0",
   getPageNumberFromUrl("https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results"), 0);
 check("Nachladen gibt beim ersten Aufbau nicht auf",
   !source.includes("done: !nextUrl") &&
-    source.includes("if (!infiniteScrollState.hasLoadedPage) enableTicketListInfiniteScroll();"),
+    source.includes("if (!infiniteScrollState.hasLoadedPage && infiniteScrollState.failCount === 0) {"),
+  true);
+check("Werkzeugleiste ist kein Pager",
+  source.includes('const pagerContainers = [...doc.querySelectorAll(".Pagination")];'),
+  true);
+check("Nur Links mit Seitenparameter sind Kandidaten",
+  source.includes("if (!urlSupportsPageParam(href) && getStartHitFromUrl(href) <= 0) return;"),
+  true);
+check("Pagerbereich wird als Bereich gelesen",
+  source.includes("function pagerZeigtWeitere(text)") &&
+    source.includes("const bereich = text.match(/(\\d+)\\s*-\\s*(\\d+)\\s*von\\s*(\\d+)/i);"),
+  true);
+check("Seitenparameter-Name kommt vom Pager",
+  source.includes("function seitenParameterName(doc = document)"),
+  true);
+check("Zustand ist nach aussen sichtbar",
+  source.includes("wurzel.dataset.zhInfiniteScroll"),
+  true);
+check("Diagnose nennt den Pager-Aufbau",
+  source.includes("function diagnoseUnendlich()") && source.includes("unendlich: diagnoseUnendlich()"),
   true);
 check("Keine erfundene Seite ohne weiteren Pager",
   source.includes("const gibtEsWeitere = hasMoreTicketListPages(nextDoc, loadedPage);"),

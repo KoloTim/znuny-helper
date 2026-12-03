@@ -9,6 +9,15 @@
 
   const releases = [
     {
+      version: "1.10.3",
+      items: [
+        "Die blinkende Meldung in den festen Tickets ist weg: Die Erweiterung hielt die Werkzeugleiste (Ansicht S/M/L, Sammelaktion) für einen Pager und lud sie als „nächste Seite“ – obwohl „1-3 von 3“ dranstand.",
+        "„1-3 von 3“ wird jetzt als Bereich gelesen. Nur wenn die letzte Position kleiner ist als die Gesamtzahl, gibt es weitere Seiten.",
+        "Nach einem Fehlversuch wird nicht mehr jede Sekunde neu gesucht – daher kein Blinken mehr.",
+        "Neu unter „Hilfe und Diagnose“: ein Abschnitt „Nachladen“, der zeigt, ob Liste und Pager erkannt wurden, was im Pager steht und welche Links er hat."
+      ]
+    },
+    {
       version: "1.10.2",
       items: [
         "Infinite Scroll lädt jetzt schon auf der ersten Suchergebnisseite nach. Die Suche blättert über „SearchPage“ – erkannt wurde bisher nur „Page“, deshalb kam immer wieder Seite 1 zurück und das Nachladen endete still.",

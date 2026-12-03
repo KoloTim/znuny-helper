@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.3] – 2026-12-03
+
+### Fixed
+- **Falsche Meldung in Listen, in denen nichts nachzuladen ist.** Die Erweiterung hielt die **Werkzeugleiste** (`.OverviewActions`) für einen Pager. Dort stehen die Ansichtsknöpfe S/M/L mit `…;SortBy=Age;OrderBy=Up;View=;` – diese Links wurden als „nächste Seite" geladen. Ergebnis: dieselben Zeilen, Duplikat, Fehlermeldung, und weil es wiederholt wurde, blinkte die Meldung. Belegt an der echten Aufnahme vom 09.11.2026: `.OverviewActions` enthält nur „Sammelaktion", S/M/L und `span.Pagination` mit dem Text **„1-3 von 3"** – also keine weitere Seite.
+  - Pager ist jetzt ausschließlich `.Pagination`.
+  - Ein Kandidat muss die **Seitenposition** ändern (`Page=`, `SearchPage=` oder `StartHit=`); Links, die nur Ansicht, Sortierung oder Filter umstellen, sind keine nächste Seite.
+- **„1-3 von 3" wurde als weitere Seite gedeutet.** Die alte Zahlenjagd fand in dem Text die Zahlen 1, 3, 3 und hielt „3 > 1" für eine weitere Seite – selbst wenn gar keine Links vorhanden waren. Jetzt wird der Bereich `a-b von c` gelesen: weitere Seiten gibt es nur, wenn `b < c`.
+- **Blinkende Statuszeile.** Der Puls hat den Pager jede Sekunde neu gesucht und damit die Fehlermeldung im Sekundentakt neu erzeugt. Nach einem Fehlversuch wird nicht mehr gesucht; ist die Liste vollständig und keine weitere Seite in Sicht, gilt sie sofort als fertig.
+- **Seitenparameter-Name wird erkannt:** Der Pager verrät, ob die Ansicht über `SearchPage`, `Page` oder `StartHit` blättert; ohne Links entscheidet die Aktion (`…TicketSearch` → `SearchPage`). Damit wird auf der ersten Ergebnisseite nicht mehr `Page=2` an eine Suche gehängt.
+
+### Added
+- **Diagnose für das Nachladen** (Popup → *Hilfe und Diagnose*): Liste erkannt, Tabellenklasse, Zeilenzahl, Pager gefunden, Pagertext, **alle Pager-Links**, Werkzeugleiste vorhanden, weitere Seiten laut Pager, Zustand. Diese Angaben haben bisher gefehlt – ohne sie war nicht zu sehen, warum nichts nachgeladen wird.
+- **Zustand nach außen sichtbar:** `document.documentElement.dataset.zhInfiniteScroll` (`ruhig` oder `weiter|Seite`).
+- **Fixture `agent-feste-tickets`** – nachgebaut aus der echten Aufnahme (Werkzeugleiste mit S/M/L und „1-3 von 3", keine Pager-Links) – und das Szenario `feste-tickets-ruhig`: prüft, dass nach 4 Sekunden **keine** Statusmeldung, **keine** zusätzliche Zeile und **kein** Nachladeversuch entstehen.
+- **Acht weitere Einzelprüfungen** (Werkzeugleiste kein Pager, nur Links mit Seitenparameter, `a-b von c`, Parameter-Name, Diagnose).
+
 ## [1.10.2] – 2026-12-03
 
 ### Fixed

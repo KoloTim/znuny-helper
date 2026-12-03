@@ -508,6 +508,42 @@ const szenarien = [
   },
 
   {
+    name: "feste-tickets-ruhig",
+    seite: "agent-feste-tickets",
+    beschreibung: "Liste ohne weitere Seiten bleibt still (kein Nachladen, keine Meldung)",
+    schritte: async (w) => {
+      const start = await w.anzahl("table.Overview tbody tr");
+      await w.pruefe("Drei Zeilen vorhanden", start === 3, `${start} Zeilen`);
+
+      // Mehrere Sekunden warten: Frueher wurde hier die Ansicht S/M/L als
+      // "naechste Seite" geladen, scheiterte und meldete das im Sekundentakt.
+      await w.warte(4000);
+
+      await w.pruefe(
+        "Keine Statusmeldung",
+        (await w.anzahl("#zh-infinite-scroll-status")) === 0,
+        await w.evalJs(
+          `document.getElementById('zh-infinite-scroll-status')?.textContent || '(keine)'`
+        )
+      );
+      await w.pruefe(
+        "Keine Zeile dazugekommen",
+        (await w.anzahl("table.Overview tbody tr")) === 3,
+        `${await w.anzahl("table.Overview tbody tr")} Zeilen`
+      );
+      await w.pruefe(
+        "Kein Nachladeversuch",
+        (await w.evalJs(
+          `String(document.documentElement.dataset.zhInfiniteScroll || 'ruhig')`
+        )) === "ruhig",
+        await w.evalJs(
+          `String(document.documentElement.dataset.zhInfiniteScroll || 'ruhig')`
+        )
+      );
+    },
+  },
+
+  {
     name: "suchergebnis-nachladen",
     seite: "agent-suchergebnis",
     beschreibung: "Infinite Scroll laedt schon auf der ersten Ergebnisseite nach",
