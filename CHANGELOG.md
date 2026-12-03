@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.1] – 2026-12-03
+
+### Fixed
+- **Infinite Scroll lief auf der Suchseite erst ab Seite 2.** Schritt 1 der Liste trägt weder `Page=`
+  noch `StartHit=` in der URL; die Ableitung der nächsten Seite griff deshalb nur, wenn schon eine
+  Seitennummer vorhanden war. Jetzt wird der erste Sprung selbst abgeleitet (bevorzugt `StartHit=`
+  mit der Seitengröße, sonst `Page=2`). Kommt diese Seite leer zurück, wird einmal die jeweils
+  andere Variante probiert, bevor „Alle Tickets geladen" erscheint.
+- **„Keine Hardwarezeilen gefunden", obwohl sie im Artikel stehen.** Stand der Marker
+  „Es wurden folgende Inventarmarken vergeben:" ohne Einträge am Artikelende, wurde nur dieser
+  (leere) Rest ausgewertet. Jetzt wird auf den gesamten Artikeltext zurückgefallen und die
+  Mengenzeilen (`17x …`, `2 x …`) werden übernommen. Die Markerzeile selbst wird nie mehr als
+  Beschreibung übernommen.
+
 ## [1.10.0] – 2026-12-03
 
 ### Added

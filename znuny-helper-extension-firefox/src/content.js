@@ -5032,10 +5032,25 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return [...new Set([...byInventoryNumber.values(), ...withoutInventoryNumber])];
   }
 
+  // Steht der Marker ohne Inhalt am Artikelende (oder fehlen dort die
+  // Inventarnummern), sind die Mengenzeilen im Artikeltext die einzige Quelle:
+  //   "17x LOGITECH HD C270 Webcam", "2 x DELL KB216 SW Tastatur"
+  const INVENTORY_MARKER = /Es wurden folgende Inventarmarken vergeben:?/i;
+
+  function hardwareEntriesFromText(text) {
+    const markerMatch = text.match(INVENTORY_MARKER);
+    if (markerMatch) {
+      // Nur den Text NACH dem Marker auswerten – sonst wird die Markerzeile
+      // selbst als Beschreibung der ersten Position übernommen.
+      const tail = text.slice(markerMatch.index + markerMatch[0].length);
+      const fromMarker = splitHardwareEntriesSmart(tail);
+      if (fromMarker.length > 0) return fromMarker;
+    }
+    return splitHardwareEntriesSmart(text).filter((entry) => !INVENTORY_MARKER.test(entry));
+  }
+
   function extractFromMainDocument() {
-    const text = getMainText();
-    const markerMatch = text.match(/Es wurden folgende Inventarmarken vergeben:[\s\S]*/i);
-    return splitHardwareEntriesSmart(markerMatch ? markerMatch[0] : text);
+    return hardwareEntriesFromText(getMainText());
   }
 
   function extractFromIframes() {
@@ -5048,8 +5063,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         const text = normalizeText(doc?.body?.innerText || "");
         if (!text) continue;
 
-        const markerMatch = text.match(/Es wurden folgende Inventarmarken vergeben:[\s\S]*/i);
-        results.push(...splitHardwareEntriesSmart(markerMatch ? markerMatch[0] : text));
+        results.push(...hardwareEntriesFromText(text));
       } catch (error) {
         // Cross-origin frames cannot be inspected.
       }
@@ -7293,6 +7307,46 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return numericLinks[0]?.href || "";
   }
 
+  // Leitet die nächste Seite ab, wenn der Pager keine brauchbare URL liefert.
+  // Seite 1 trägt weder Page= noch StartHit= in der URL – dort muss der erste
+  // Sprung erfunden werden, sonst läuft das Nachladen erst ab Seite 2.
+  function deriveNextPageUrl(currentUrl, currentPage, startHitStep) {
+    const page = currentPage > 0 ? currentPage : 1;
+
+    if (urlSupportsPageParam(currentUrl)) {
+      return setUrlPageNumber(currentUrl, page + 1);
+    }
+
+    if (startHitStep > 0) {
+      const startHit = getStartHitFromUrl(currentUrl);
+      return replaceStartHit(currentUrl, startHit > 0 ? startHit + startHitStep : startHitStep);
+    }
+
+    return setUrlPageNumber(currentUrl, page + 1);
+  }
+
+  // Manche Ansichten paginieren über Page=, andere über StartHit=. Auf Seite 1
+  // steht beides nicht in der URL – deshalb wird die jeweils andere Variante
+  // gemerkt und probiert, falls die erste Seite leer zurückkommt.
+  function deriveAlternativeNextUrl(currentUrl, currentPage, startHitStep, primaryUrl) {
+    const page = currentPage > 0 ? currentPage : 1;
+    const candidates = [];
+
+    if (startHitStep > 0) {
+      const startHit = getStartHitFromUrl(currentUrl);
+      candidates.push(
+        replaceStartHit(currentUrl, startHit > 0 ? startHit + startHitStep : startHitStep)
+      );
+    }
+    candidates.push(setUrlPageNumber(currentUrl, page + 1));
+
+    return candidates.find(
+      (candidate) =>
+        normalizeListUrl(candidate) !== normalizeListUrl(primaryUrl) &&
+        normalizeListUrl(candidate) !== normalizeListUrl(currentUrl)
+    ) || "";
+  }
+
   function resolveNextTicketListUrl(currentUrl = normalizeListUrl(window.location.href), currentPage = 0) {
     const nextUrl = findNextTicketListUrl(document, currentUrl, currentPage);
     // A pager control can point back at the current page (e.g. a JS pager);
@@ -7502,8 +7556,19 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       infiniteScrollState.appendedTotal += addedCount;
 
       // No new tickets on this page means we have reached the end (or the
-      // server keeps returning an already-seen page). Stop instead of looping.
+      // server keeps returning an already-seen page). Auf Seite 1 ist oft noch
+      // nicht klar, ob die Ansicht über Page= oder StartHit= blättert – dann
+      // wird einmal die andere Variante probiert, bevor Schluss ist.
       if (addedCount === 0) {
+        const alternative = infiniteScrollState.alternativeNextUrl;
+        if (alternative) {
+          infiniteScrollState.alternativeNextUrl = "";
+          infiniteScrollState.nextUrl = alternative;
+          infiniteScrollState.done = false;
+          infiniteScrollState.currentPage = loadedPage;
+          setInfiniteScrollStatus("Nächste Seite wird erneut geladen …", table);
+          return;
+        }
         infiniteScrollState.nextUrl = "";
         infiniteScrollState.done = true;
         setInfiniteScrollStatus("Alle Tickets geladen.", table);
@@ -7534,6 +7599,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       }
 
       infiniteScrollState.currentPage = loadedPage;
+      infiniteScrollState.alternativeNextUrl = "";
       if (followingUrl && urlSupportsPageParam(followingUrl)) infiniteScrollState.pageParamSupported = true;
       infiniteScrollState.nextUrl = followingUrl;
       infiniteScrollState.done = !followingUrl;
@@ -7589,15 +7655,15 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
     if (infiniteScrollState.enabledUrl !== currentUrl) {
       const startHitStep = inferStartHitStep(document, currentUrl);
+      let alternativeNextUrl = "";
       const startPage = getPageNumberFromUrl(currentUrl) ||
         getPageNumberFromStartHit(getStartHitFromUrl(currentUrl), startHitStep) || 1;
       let nextUrl = resolveNextTicketListUrl(currentUrl, startPage);
       if (!nextUrl && hasMoreTicketListPages(document)) {
-        if (urlSupportsPageParam(currentUrl)) {
-          nextUrl = setUrlPageNumber(currentUrl, startPage + 1);
-        } else if (startHitStep && getStartHitFromUrl(currentUrl) > 0) {
-          nextUrl = replaceStartHit(currentUrl, getStartHitFromUrl(currentUrl) + startHitStep);
-        }
+        nextUrl = deriveNextPageUrl(currentUrl, startPage, startHitStep);
+        alternativeNextUrl = nextUrl
+          ? deriveAlternativeNextUrl(currentUrl, startPage, startHitStep, nextUrl)
+          : "";
       }
       if (nextUrl && !isTrustedNextPageUrl(currentUrl, nextUrl)) nextUrl = "";
       if (infiniteScrollState.pollTimer) window.clearInterval(infiniteScrollState.pollTimer);
@@ -7616,6 +7682,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         seenFingerprints: new Set(),
         appendedTotal: 0,
         pageParamSupported: urlSupportsPageParam(currentUrl) || urlSupportsPageParam(nextUrl),
+        alternativeNextUrl,
         startHitStep,
         pollTimer: 0
       };
@@ -7625,18 +7692,19 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // can render late). Afterward the live pager is stale and re-checking it here
       // would keep resetting an already-exhausted or in-flight state.
       const startPage = infiniteScrollState.currentPage || getPageNumberFromUrl(currentUrl) || 1;
+      let alternativeNextUrl = "";
       let nextUrl = resolveNextTicketListUrl(currentUrl, startPage);
       if (!nextUrl && hasMoreTicketListPages(document)) {
-        if (urlSupportsPageParam(currentUrl)) {
-          nextUrl = setUrlPageNumber(currentUrl, startPage + 1);
-        } else if (infiniteScrollState.startHitStep && getStartHitFromUrl(currentUrl) > 0) {
-          nextUrl = replaceStartHit(currentUrl, getStartHitFromUrl(currentUrl) + infiniteScrollState.startHitStep);
-        }
+        nextUrl = deriveNextPageUrl(currentUrl, startPage, infiniteScrollState.startHitStep);
+        alternativeNextUrl = nextUrl
+          ? deriveAlternativeNextUrl(currentUrl, startPage, infiniteScrollState.startHitStep, nextUrl)
+          : "";
       }
       if (nextUrl && !isTrustedNextPageUrl(currentUrl, nextUrl)) nextUrl = "";
       if (nextUrl) {
         infiniteScrollState.currentPage = startPage;
         infiniteScrollState.nextUrl = nextUrl;
+        infiniteScrollState.alternativeNextUrl = alternativeNextUrl;
         infiniteScrollState.done = false;
         if (urlSupportsPageParam(nextUrl)) infiniteScrollState.pageParamSupported = true;
       }
