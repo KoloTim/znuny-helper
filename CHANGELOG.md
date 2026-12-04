@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.13.3] – 2026-12-04
+
+### Fixed
+- **Aufgeklappte Auswahlliste war weiß** (Screenshot: weiße Liste mit oranger Schrift). Die Liste zeichnet der Browser, nicht die Seite – sie wird nur dunkel, wenn das Feld `color-scheme: dark` trägt. Das wird jetzt inline am Feld gesetzt, zusätzlich sind `option`/`optgroup` explizit dunkel.
+- **Gesperrte Felder waren ausgewaschen** („ServiceRequest", „2nd Line", „ITSM" kaum lesbar). Znuny blendet sie über `opacity` und `filter` ab; meine Farbkorrektur konnte das nicht ausgleichen. Jetzt werden `opacity: 1`, `filter: none`, `color` und `-webkit-text-fill-color` inline gesetzt – auch für `[readonly]` und `:disabled` per CSS.
+
+### Tests
+- Das Beispielblatt hat jetzt ein Auswahlfeld und ein gesperrtes Feld (mit `opacity: 0.45`/`filter: grayscale`), also genau die gemeldete Lage. Geprüft wird: Feld meldet dunkles Schema, Einträge dunkel (`rgb(10, 16, 24)`), gesperrtes Feld ohne Abblendung, Schrift hell auf dunkel.
+
 ## [1.13.2] – 2026-12-04
 
 ### Fixed

@@ -10294,6 +10294,33 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       opacity: 1 !important;
       -webkit-text-fill-color: var(--zh-dm-text) !important;
     }
+    /* Gesperrte Felder werden von Znuny zusaetzlich blass gerechnet
+       (opacity/filter). Ohne das Zuruecknehmen bleibt die Schrift kaum
+       sichtbar - genau der ausgewaschene Eindruck. */
+    :root[data-zh-dark] input:disabled,
+    :root[data-zh-dark] select:disabled,
+    :root[data-zh-dark] textarea:disabled,
+    :root[data-zh-dark] input[readonly],
+    :root[data-zh-dark] select[readonly],
+    :root[data-zh-dark] textarea[readonly] {
+      opacity: 1 !important;
+      filter: none !important;
+      color: var(--zh-dm-text) !important;
+      -webkit-text-fill-color: var(--zh-dm-text) !important;
+    }
+    /* Die aufgeklappte Liste eines Auswahlfelds zeichnet der Browser selbst.
+       Sie wird nur dunkel, wenn das Feld color-scheme: dark traegt; zusaetzlich
+       werden die Eintraege gesetzt. */
+    :root[data-zh-dark] select,
+    :root[data-zh-dark] input,
+    :root[data-zh-dark] textarea {
+      color-scheme: dark !important;
+    }
+    :root[data-zh-dark] option,
+    :root[data-zh-dark] optgroup {
+      background-color: var(--zh-dm-input) !important;
+      color: var(--zh-dm-text) !important;
+    }
     :root[data-zh-dark] input::placeholder,
     :root[data-zh-dark] textarea::placeholder {
       color: var(--zh-dm-text-leise) !important;
@@ -10604,6 +10631,12 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       setzeDunkelWert(element, "background-color", farben.input);
       setzeDunkelWert(element, "color", farben.text);
       setzeDunkelWert(element, "-webkit-text-fill-color", farben.text);
+      // Znuny blendet gesperrte Felder ueber opacity/filter ab - hier
+      // zuruecknehmen, sonst ist die Schrift trotz passender Farbe blass.
+      setzeDunkelWert(element, "opacity", "1");
+      setzeDunkelWert(element, "filter", "none");
+      // Damit der Browser die aufgeklappte Liste dunkel zeichnet.
+      setzeDunkelWert(element, "color-scheme", "dark");
       element.setAttribute("data-zh-dark-tint", "1");
       anzahl += 1;
     }

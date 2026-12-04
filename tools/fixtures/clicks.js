@@ -785,6 +785,36 @@ const szenarien = [
       await w.pruefe("Keine hellen Flächen", mess.helleAnzahl === 0, mess.helle.join(" | ") || "keine");
       await w.pruefe("Kein unleserlicher Text", mess.schlecht === 0, `${mess.schlecht}/${mess.geprueft}`);
       await w.pruefe("Kontrast über 7:1", mess.koerperKontrast >= 7, `${mess.koerperKontrast}:1`);
+
+      // Auswahlliste und gesperrtes Feld (aus den Screenshots gemeldet).
+      const felder = JSON.parse(
+        await w.evalJs(`(() => {
+          const select = document.getElementById("zh-test-select");
+          const gesperrt = document.getElementById("zh-test-gesperrt");
+          if (!select || !gesperrt) return JSON.stringify({ fehlt: true });
+          const s = getComputedStyle(select);
+          const g = getComputedStyle(gesperrt);
+          const option = select.options[0] ? getComputedStyle(select.options[0]) : null;
+          return JSON.stringify({
+            selectSchema: s.colorScheme,
+            optionGrund: option ? option.backgroundColor : "",
+            deckkraft: g.opacity,
+            filter: g.filter,
+            farbe: g.color,
+            grund: g.backgroundColor
+          });
+        })()`)
+      );
+      await w.pruefe("Auswahlfeld meldet dunkles Schema", felder.selectSchema === "dark", String(felder.selectSchema));
+      const optionTeile = (felder.optionGrund || "").match(/\d+/g) || [];
+      await w.pruefe(
+        "Einträge der Auswahlliste sind dunkel",
+        optionTeile.length >= 3 && optionTeile.slice(0, 3).every((teil) => Number(teil) < 60),
+        felder.optionGrund || "(keine)"
+      );
+      await w.pruefe("Gesperrtes Feld ist nicht abgeblendet", felder.deckkraft === "1", felder.deckkraft);
+      await w.pruefe("Gesperrtes Feld ohne Filter", felder.filter === "none", felder.filter);
+      await w.pruefe("Gesperrtes Feld ist lesbar", felder.farbe !== felder.grund, `${felder.farbe} auf ${felder.grund}`);
     },
   },
 

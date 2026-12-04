@@ -9,6 +9,13 @@
 
   const releases = [
     {
+      version: "1.13.3",
+      items: [
+        "Die aufgeklappte Auswahlliste ist jetzt dunkel statt weiß.",
+        "Gesperrte Felder sind nicht mehr ausgewaschen – Znunys Abblendung (opacity/filter) wird zurückgenommen."
+      ]
+    },
+    {
       version: "1.13.2",
       items: [
         "Infinite Scroll lädt jetzt auch nach einer frischen Suche ab Seite 1 nach – die Adresse wurde mit dem falschen Parameter gebaut (Page statt SearchPage).",
