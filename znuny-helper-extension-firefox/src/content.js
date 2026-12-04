@@ -64,8 +64,10 @@
     // "aus" | "system" | "an" - Standard ist aus, damit niemand ohne Zutun
     // eine dunkle Oberflaeche bekommt.
     darkMode: "aus",
-    // blau | grau | oled | braun | gruen
-    darkTheme: "blau"
+    // blau | grau | oled | braun | gruen | pink | gelb | rot
+    darkTheme: "blau",
+    // Eigene Schriftfarbe im Dunkelmodus ("" = Farbe des Schemas)
+    darkText: ""
   };
 
   const BUILTIN_TICKET_SOUNDS = [
@@ -323,14 +325,32 @@
     syncSet("local", { [CATEGORY_CONFIG_KEY]: categoryConfig });
   }
 
+  // Im Dunkelmodus wird die Kategoriefarbe abgedunkelt, damit sie zum Theme
+  // passt und die Beschriftung lesbar bleibt; der Farbton bleibt erkennbar.
+  function kategorieFarbe(color) {
+    const hex = String(color || "").trim();
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+    if (!dunkelZustand.aktiv) return hex;
+    const rgb = leseFarbe(hex);
+    if (!rgb) return hex;
+    const dunkel = dunkleVariante(rgb, dunkelZustand.thema);
+    return "#" + dunkel.map((wert) => wert.toString(16).padStart(2, "0")).join("");
+  }
+
   function setProtectedFill(element, color) {
     // Dark Reader (and similar recoloring extensions) rewrite plain background-color,
     // which flattens all category colors to the same dark tone. A same-stop gradient
     // renders identically but is generally left alone by those extensions, so the
     // category colors stay distinguishable.
+    const farbe = color ? kategorieFarbe(color) : "";
     element.style.background = "";
     element.style.backgroundColor = "";
-    element.style.backgroundImage = color ? `linear-gradient(${color}, ${color})` : "";
+    element.style.backgroundImage = farbe ? `linear-gradient(${farbe}, ${farbe})` : "";
+    // Eigene Faerbung markieren: Der Dunkelmodus laesst sie in Ruhe, sonst
+    // wuerde sie ein zweites Mal abgedunkelt.
+    if (farbe) element.setAttribute("data-zh-dark-eigen", "1");
+    else element.removeAttribute("data-zh-dark-eigen");
+    element.setAttribute("data-zh-dark-tint", "1");
   }
 
   function getReadableTextColor(hexColor) {
@@ -8434,7 +8454,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       const manualCategory = getManualCategory(ticketId);
       const group = groups.find((item) => item.id === effectiveCategory) || groups[0];
 
-      const textColor = group.color ? getReadableTextColor(group.color) : "";
+      const textColor = group.color ? getReadableTextColor(kategorieFarbe(group.color)) : "";
       setProtectedFill(caseCell, group.color);
       caseCell.style.fontWeight = "";
       caseCell.style.color = textColor;
@@ -8448,7 +8468,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         const marker = isAuto && group.id ? " (Vorschlag)" : "";
         badge.textContent = (group.id ? group.short : "Keine") + marker;
         setProtectedFill(badge, group.color || "#eeeeee");
-        badge.style.color = group.color ? getReadableTextColor(group.color) : "#111";
+        badge.style.color = group.color ? getReadableTextColor(kategorieFarbe(group.color)) : "#111";
         badge.classList.toggle("zh-badge-auto", isAuto && Boolean(group.id));
         badge.title = isAuto
           ? "Automatisch erkannt - ungeprüfter Vorschlag. Zum Bestätigen/Ändern die Auswahl nutzen."
@@ -10037,79 +10057,129 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
   const DUNKEL_THEMEN = {
     blau: {
       name: "Dunkles Blau",
-      bg: "#14161c",
-      surface: "#1b1e26",
-      surface2: "#232732",
-      input: "#10121a",
-      border: "#333a49",
-      text: "#e6e9f0",
-      textLeise: "#a8b0c0",
-      akzent: "#8ab4ff",
-      akzentHell: "#b7d1ff"
+      bg: "#0d1420",
+      surface: "#131c2b",
+      surface2: "#1a2536",
+      input: "#0a1018",
+      border: "#2b3a52",
+      text: "#dce6f5",
+      textLeise: "#9fb0c8",
+      akzent: "#6fa8ff",
+      akzentHell: "#a9caff"
     },
     grau: {
       name: "Dunkles Grau",
-      bg: "#151515",
-      surface: "#1d1d1d",
-      surface2: "#262626",
-      input: "#101010",
-      border: "#3a3a3a",
-      text: "#e9e9e9",
-      textLeise: "#adadad",
-      akzent: "#9ecbff",
-      akzentHell: "#c9e2ff"
+      bg: "#17171a",
+      surface: "#1f2023",
+      surface2: "#282a2e",
+      input: "#121214",
+      border: "#3a3d43",
+      text: "#e8e9ec",
+      textLeise: "#a9acb3",
+      akzent: "#9dc1f0",
+      akzentHell: "#c3dbff"
     },
     oled: {
       name: "OLED-Schwarz",
       bg: "#000000",
-      surface: "#0a0a0a",
-      surface2: "#131313",
-      input: "#050505",
-      border: "#2b2b2b",
-      text: "#f0f0f0",
-      textLeise: "#a6a6a6",
-      akzent: "#7fb8ff",
-      akzentHell: "#b3d6ff"
+      surface: "#070707",
+      surface2: "#101010",
+      input: "#030303",
+      border: "#262626",
+      text: "#f2f2f2",
+      textLeise: "#a0a0a0",
+      akzent: "#79b0ff",
+      akzentHell: "#aed0ff"
     },
     braun: {
       name: "Braun/Orange",
-      bg: "#17120e",
-      surface: "#1f1813",
-      surface2: "#2b2018",
-      input: "#120e0a",
-      border: "#43332a",
-      text: "#f1e7dd",
-      textLeise: "#bca898",
-      akzent: "#f0b071",
-      akzentHell: "#ffd2a6"
+      bg: "#171009",
+      surface: "#20160d",
+      surface2: "#2b1e12",
+      input: "#120c07",
+      border: "#46321f",
+      text: "#f2e6d6",
+      textLeise: "#c0a88d",
+      akzent: "#f0a95e",
+      akzentHell: "#ffc999"
     },
     gruen: {
       name: "Grün",
-      bg: "#0f1512",
-      surface: "#16201b",
-      surface2: "#1e2b24",
-      input: "#0b100d",
-      border: "#31473b",
-      text: "#e4f0e9",
-      textLeise: "#a6bdaf",
-      akzent: "#7fd8a8",
-      akzentHell: "#b3f0cd"
+      bg: "#0b1510",
+      surface: "#10201a",
+      surface2: "#172b22",
+      input: "#070f0b",
+      border: "#2b4437",
+      text: "#dff0e6",
+      textLeise: "#9cb8a8",
+      akzent: "#6fd6a0",
+      akzentHell: "#a5f0c6"
+    },
+    pink: {
+      name: "Pink",
+      bg: "#1a0f16",
+      surface: "#24141d",
+      surface2: "#301a26",
+      input: "#140a10",
+      border: "#4a2b3a",
+      text: "#f7e3ec",
+      textLeise: "#c9a3b6",
+      akzent: "#ff8fc0",
+      akzentHell: "#ffb9d8"
+    },
+    gelb: {
+      name: "Gelb/Gold",
+      bg: "#16130a",
+      surface: "#1f1b0e",
+      surface2: "#2a2413",
+      input: "#110e07",
+      border: "#453b1c",
+      text: "#f6efd8",
+      textLeise: "#c9bb90",
+      akzent: "#ffcf5c",
+      akzentHell: "#ffe39b"
+    },
+    rot: {
+      name: "Rot",
+      bg: "#170d0d",
+      surface: "#211212",
+      surface2: "#2d1919",
+      input: "#120808",
+      border: "#4a2626",
+      text: "#f7e2e2",
+      textLeise: "#c69a9a",
+      akzent: "#ff8a80",
+      akzentHell: "#ffb3ab"
     }
   };
 
-  const DUNKEL_THEMEN_LISTE = ["blau", "grau", "oled", "braun", "gruen"];
+  const DUNKEL_THEMEN_LISTE = ["blau", "grau", "oled", "braun", "gruen", "pink", "gelb", "rot"];
   const DUNKEL_MODI = ["aus", "system", "an"];
   const DUNKEL_MERKER = "zhDarkModus";
   const DUNKEL_THEMA_MERKER = "zhDarkThema";
+  const DUNKEL_SCHRIFT_MERKER = "zhDarkSchrift";
 
   function dunkelThemeFarben(theme) {
     return DUNKEL_THEMEN[DUNKEL_THEMEN_LISTE.includes(theme) ? theme : "blau"];
+  }
+
+  // Eigene Schriftfarbe: leer = Farbe des Schemas. Damit laesst sich die
+  // Lesbarkeit unabhaengig vom Farbschema einstellen.
+  function dunkelSchriftfarbe(theme) {
+    const f = dunkelThemeFarben(theme);
+    const eigen = String(settings.darkText || "").trim();
+    if (!/^#[0-9a-f]{6}$/i.test(eigen)) return f.text;
+    // Zu dunkle Eigenschrift waere unlesbar - dann bleibt es beim Schema.
+    const rgb = leseFarbe(eigen);
+    if (!rgb || farbHelligkeit(rgb) < 0.35) return f.text;
+    return eigen;
   }
 
   // Das Stylesheet wird aus der Palette gebaut, damit die Regeln fuer alle
   // Themes gleich bleiben und nur die Farbwerte wechseln.
   function dunkelCss(theme) {
     const f = dunkelThemeFarben(theme);
+    const schrift = dunkelSchriftfarbe(theme);
     return `
     :root[data-zh-dark] {
       color-scheme: dark;
@@ -10118,7 +10188,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       --zh-dm-surface-2: ${f.surface2};
       --zh-dm-input: ${f.input};
       --zh-dm-border: ${f.border};
-      --zh-dm-text: ${f.text};
+      --zh-dm-text: ${schrift};
       --zh-dm-text-leise: ${f.textLeise};
       --zh-dm-accent: ${f.akzent};
       background-color: var(--zh-dm-bg) !important;
@@ -10389,12 +10459,15 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return hslZuRgb(h, saettigung, 0.14 + Math.min(0.08, s * 0.12));
   }
 
-  let dunkelZustand = { aktiv: false, modus: "aus", thema: "blau", grund: "" };
+  let dunkelZustand = { aktiv: false, modus: "aus", thema: "blau", schrift: "", grund: "" };
   let dunkelReparaturTimer = 0;
   let dunkelBeobachter = null;
+  let dunkelIntervall = 0;
   // Urspruengliche Inline-Werte, damit das Abschalten die Seite exakt
   // zuruecklaesst und nicht nur "irgendwie hell" macht.
   const dunkelOriginal = new Map();
+  // Urspruengliche Inline-Werte der Wurzel, die dark-early.js ueberschreibt.
+  const dunkelFruehOriginal = new Map();
 
   function dunkelModusLesen() {
     const modus = settings.darkMode;
@@ -10430,23 +10503,34 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
   // Rechnet helle Flaechen und Rahmen ins Dunkle um. Laeuft nach dem Aufbau,
   // nach Aenderungen der Seite (debounced) und nach dem Oeffnen von Dialogen.
-  function dunkelNachfaerben() {
-    if (!dunkelZustand.aktiv || document.hidden) return 0;
+  function dunkelNachfaerben(doc = document) {
+    if (!dunkelZustand.aktiv || doc.hidden) return 0;
     const theme = dunkelZustand.thema;
     let anzahl = 0;
-    const kandidaten = document.querySelectorAll(
-      "div,section,article,aside,main,header,footer,table,form,fieldset,ul,ol,li,p,td,th,tr,span,a,label,strong,b,em,small,h1,h2,h3,h4,h5,h6,dt,dd,blockquote,pre,code,textarea,select,input,button"
+    const kandidaten = doc.querySelectorAll(
+      "div,section,article,aside,main,header,footer,table,form,fieldset,ul,ol,li,p,td,th,tr,span,a,label,strong,b,em,small,h1,h2,h3,h4,h5,h6,dt,dd,blockquote,pre,code,textarea,select,input,button,iframe,frame"
     );
     for (const element of kandidaten) {
       if (anzahl > 4000) break;
-      if (element.closest("#zh-christmas, #zh-pacman, #zh-pinball, #zh-quick-reply, #zh-category-modal")) continue;
+      // Eigene Kategorie-Farben werden themabewusst gesetzt - hier nicht anfassen.
+      if (element.hasAttribute("data-zh-dark-eigen")) continue;
+      if (element.closest("#zh-christmas, #zh-pacman, #zh-pinball, #zh-category-modal")) continue;
       const stil = getComputedStyle(element);
 
-      if (stil.backgroundImage === "none" && !farbeIstDurchsichtig(stil.backgroundColor)) {
-        const rgb = leseFarbe(stil.backgroundColor);
+      const hatBild = stil.backgroundImage && stil.backgroundImage !== "none";
+      const istVerlauf = hatBild && /gradient\(/i.test(stil.backgroundImage);
+      // Fotos und Logos bleiben unberuehrt, Verlaeufe werden mitgerechnet:
+      // Znuny und die Kategorie-Faerbung arbeiten mit Verlaeufen statt Farben.
+      if (!hatBild || istVerlauf) {
+        let rgb = leseFarbe(stil.backgroundColor);
+        if ((!rgb || farbeIstDurchsichtig(stil.backgroundColor)) && istVerlauf) {
+          const treffer = String(stil.backgroundImage).match(/(?:rgba?\([^)]+\)|#[0-9a-f]{3,8})/i);
+          rgb = treffer ? leseFarbe(treffer[0]) : null;
+        }
         if (rgb && farbHelligkeit(rgb) >= 0.5) {
           const neu = dunkleVariante(rgb, theme);
           setzeDunkelWert(element, "background-color", `rgb(${neu.join(", ")})`);
+          if (istVerlauf) setzeDunkelWert(element, "background-image", "none");
           element.setAttribute("data-zh-dark-tint", "1");
           anzahl += 1;
         }
@@ -10465,15 +10549,41 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       const schrift = leseFarbe(stil.color);
       if (schrift && farbHelligkeit(schrift) < 0.42) {
         const [ton, saettigung] = rgbZuHsl(schrift);
-        const neu =
+        const neu2 =
           saettigung < 0.12
             ? leseFarbe(dunkelThemeFarben(theme).text)
             : hslZuRgb(ton, Math.min(0.9, saettigung * 1.15), 0.72);
-        if (neu) setzeDunkelWert(element, "color", `rgb(${neu.join(", ")})`);
+        if (neu2) setzeDunkelWert(element, "color", `rgb(${neu2.join(", ")})`);
       }
     }
-    document.documentElement.dataset.zhDunkel = `an|${theme}|${anzahl}`;
+    if (doc === document) {
+      document.documentElement.dataset.zhDunkel = `an|${theme}|${anzahl}`;
+    }
     return anzahl;
+  }
+
+  // Rahmen (Priorisierung, Schnellantwort, Editor) sind eigene Dokumente mit
+  // eigenem Stylesheet - ohne diesen Durchlauf bleiben sie weiss.
+  function dunkelRahmen() {
+    if (!dunkelZustand.aktiv) return 0;
+    let behandelt = 0;
+    getAccessibleSearchDocuments().forEach((doc) => {
+      if (doc === document || !doc.documentElement) return;
+      const vorhanden = doc.getElementById("zh-dark-style");
+      if (vorhanden && vorhanden.dataset.zhThema === dunkelZustand.thema) {
+        if (doc.documentElement.hasAttribute("data-zh-dark")) return;
+      }
+      vorhanden?.remove();
+      const stil = doc.createElement("style");
+      stil.id = "zh-dark-style";
+      stil.dataset.zhThema = dunkelZustand.thema;
+      stil.textContent = dunkelCss(dunkelZustand.thema);
+      doc.documentElement.appendChild(stil);
+      doc.documentElement.setAttribute("data-zh-dark", "");
+      dunkelNachfaerben(doc);
+      behandelt += 1;
+    });
+    return behandelt;
   }
 
   function planeDunkelReparatur() {
@@ -10500,7 +10610,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     }
 
     const schonAktiv = document.documentElement.hasAttribute("data-zh-dark");
-    const themaWechsel = dunkelZustand.thema !== thema;
+    const schrift = dunkelSchriftfarbe(thema);
+    // Ein Wechsel des Schemas ODER der Schriftfarbe braucht ein neues Stylesheet.
+    const themaWechsel = dunkelZustand.thema !== thema || dunkelZustand.schrift !== schrift;
     const stilNeu = !schonAktiv || themaWechsel;
 
     // Bei einem Themenwechsel muss das alte Stylesheet weg: addStyle fügt nur
@@ -10513,9 +10625,20 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       });
     }
 
+    // Werte merken, die dark-early.js gesetzt hat, damit das Abschalten sie
+    // wieder zuruecknehmen kann.
+    if (!dunkelFruehOriginal.size) {
+      for (const eigenschaft of ["background-color", "color-scheme"]) {
+        dunkelFruehOriginal.set(
+          eigenschaft,
+          document.documentElement.style.getPropertyValue(eigenschaft)
+        );
+      }
+    }
+
     addStyle("zh-dark-style", dunkelCss(thema));
     document.documentElement.setAttribute("data-zh-dark", "");
-    dunkelZustand = { aktiv: true, modus, thema, grund: modus };
+    dunkelZustand = { aktiv: true, modus, thema, schrift, grund: modus };
 
     if (stilNeu) {
       getAccessibleSearchDocuments().forEach((doc) => {
@@ -10537,10 +10660,20 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     }
 
     dunkelNachfaerben();
+    dunkelRahmen();
 
     if (!dunkelBeobachter && typeof MutationObserver === "function") {
       dunkelBeobachter = new MutationObserver(() => planeDunkelReparatur());
       dunkelBeobachter.observe(document.documentElement, { childList: true, subtree: true });
+    }
+
+    // Neue Fenster (Priorisierung, Schnellantwort) entstehen spaeter und bringen
+    // ein eigenes Dokument mit - deshalb regelmaessig nachsehen.
+    if (!dunkelIntervall) {
+      dunkelIntervall = window.setInterval(() => {
+        if (!dunkelZustand.aktiv) return;
+        dunkelRahmen();
+      }, 1500);
     }
   }
 
@@ -10550,12 +10683,27 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       dunkelBeobachter = null;
     }
     window.clearTimeout(dunkelReparaturTimer);
+    window.clearInterval(dunkelIntervall);
+    dunkelIntervall = 0;
     removeStyle("zh-dark-style");
     document.documentElement.removeAttribute("data-zh-dark");
+    // Spuren des Vorlauf-Skripts (dark-early.js) zuruecknehmen: Es setzt
+    // Hintergrund und color-scheme inline, damit vor dem ersten Bild nichts
+    // weiss aufblitzt.
+    document.getElementById("zh-dark-frueh")?.remove();
+    for (const eigenschaft of ["background-color", "color-scheme"]) {
+      const alt = dunkelFruehOriginal.get(eigenschaft);
+      if (alt) document.documentElement.style.setProperty(eigenschaft, alt, "important");
+      else document.documentElement.style.removeProperty(eigenschaft);
+    }
+    dunkelFruehOriginal.clear();
     getAccessibleSearchDocuments().forEach((doc) => {
       if (doc === document) return;
       doc.getElementById("zh-dark-style")?.remove();
+      doc.getElementById("zh-dark-frueh")?.remove();
       doc.documentElement?.removeAttribute("data-zh-dark");
+      doc.documentElement?.style.removeProperty("background-color");
+      doc.documentElement?.style.removeProperty("color-scheme");
     });
 
     // Inline-Werte zurueckgeben und Markierungen entfernen.
@@ -10571,7 +10719,13 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       element.removeAttribute("data-zh-dark-tint");
     });
 
-    dunkelZustand = { aktiv: false, modus: dunkelModusLesen(), thema: dunkelThemaLesen(), grund };
+    dunkelZustand = {
+      aktiv: false,
+      modus: dunkelModusLesen(),
+      thema: dunkelThemaLesen(),
+      schrift: "",
+      grund
+    };
     document.documentElement.dataset.zhDunkel = `aus|${grund}`;
   }
 

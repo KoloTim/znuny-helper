@@ -46,8 +46,20 @@
               <option value="oled">OLED-Schwarz (echtes Schwarz)</option>
               <option value="braun">Braun/Orange (warm)</option>
               <option value="gruen">Grün</option>
+              <option value="pink">Pink</option>
+              <option value="gelb">Gelb/Gold</option>
+              <option value="rot">Rot</option>
             </select>
-            <small>Gilt nur, wenn der Dunkelmodus an ist. Helle Flächen der Seite werden in eine dunkle Variante mit gleichem Farbton umgerechnet – eine gelbe Statuszelle bleibt also gelblich, wird aber dunkel.</small>
+            <small>Gilt nur, wenn der Dunkelmodus an ist. Helle Flächen der Seite werden in eine dunkle Variante mit gleichem Farbton umgerechnet – eine gelbe Statuszelle bleibt also gelblich, wird aber dunkel. Auch Fenster wie Priorisierung und Schnellantwort werden mitgefärbt.</small>
+          </div>
+
+          <div class="field-settings">
+            <label for="darkText">Schriftfarbe im Dunkelmodus</label>
+            <div class="farbe-zeile">
+              <input type="color" id="darkText" name="darkText" value="#e6e9f0">
+              <button type="button" id="darkTextReset" class="ghost-button">Farbe des Schemas</button>
+            </div>
+            <small>Eigene Schriftfarbe für alle dunklen Seiten – unabhängig vom Farbschema. Zu dunkle Werte werden ignoriert, damit nichts unlesbar wird. „Farbe des Schemas“ setzt zurück.</small>
           </div>
         </section>
 

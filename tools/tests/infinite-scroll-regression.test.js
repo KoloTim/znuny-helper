@@ -629,7 +629,7 @@ check("Jedes Feld im Popup ist eine bekannte Einstellung",
   htmlNames.filter((name) => !popupKeys.includes(name)), []);
 check("Popup und Content-Script kennen dieselben Einstellungen", popupKeys, contentKeys);
 check("Werte-Einstellungen sind bekannt und haben Felder im Popup",
-  werteKeys.join(","), "darkMode,darkTheme,pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
+  werteKeys.join(","), "darkMode,darkText,darkTheme,pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
 check("Dunkelmodus ist ein Auswahlfeld im Popup",
   popupHtml.includes('id="darkMode"') &&
     popupHtml.includes('value="aus"') &&
@@ -1662,8 +1662,26 @@ check("Dunkelmodus: Drucken wird wieder hell",
   source.includes("@media print") && source.includes("color-scheme: light"),
   true);
 check("Dunkelmodus: helle Flächen werden nachgerechnet",
-  source.includes("function dunkelNachfaerben()") &&
+  source.includes("function dunkelNachfaerben(doc = document)") &&
     source.includes("const neu = dunkleVariante(rgb, theme);"),
+  true);
+check("Dunkelmodus: Verläufe werden mitgerechnet (Kategorie-Chips)",
+  source.includes("const istVerlauf = hatBild") &&
+    source.includes('setzeDunkelWert(element, "background-image", "none");'),
+  true);
+check("Dunkelmodus: eigene Kategorie-Farben werden nicht doppelt gefärbt",
+  source.includes('if (element.hasAttribute("data-zh-dark-eigen")) continue;') &&
+    source.includes("function kategorieFarbe(color)"),
+  true);
+check("Dunkelmodus: Fenster und iframes werden mitgefärbt",
+  source.includes("function dunkelRahmen()") && source.includes("dunkelRahmen();"),
+  true);
+check("Dunkelmodus: eigene Schriftfarbe ist einstellbar",
+  source.includes("function dunkelSchriftfarbe(theme)") &&
+    source.includes("--zh-dm-text: ${schrift};"),
+  true);
+check("Dunkelmodus: Vorlauf-Skript gegen das weiße Aufblitzen",
+  fs.existsSync(path.join(path.dirname(CONTENT_PATH), "dark-early.js")),
   true);
 check("Dunkelmodus: Abdunklung behält den Farbton",
   source.includes("function dunkleVariante(rgb, theme)") &&
@@ -1689,18 +1707,18 @@ check("Dunkelmodus: startet vor dem ersten Bild",
 check("Dunkelmodus: eigene Rahmen werden mitgefärbt",
   source.includes('addStyleToDocument(doc, "zh-dark-style", dunkelCss(thema))'),
   true);
-check("Dunkelmodus: fünf Farbschemata vorhanden",
-  ["blau", "grau", "oled", "braun", "gruen"].every((name) =>
+check("Dunkelmodus: acht Farbschemata vorhanden",
+  ["blau", "grau", "oled", "braun", "gruen", "pink", "gelb", "rot"].every((name) =>
     new RegExp(`\\b${name}: \\{\\s*name:`).test(source)
-  ) && source.includes('const DUNKEL_THEMEN_LISTE = ["blau", "grau", "oled", "braun", "gruen"];'),
+  ) && source.includes('const DUNKEL_THEMEN_LISTE = ["blau", "grau", "oled", "braun", "gruen", "pink", "gelb", "rot"];'),
   true);
 
 // Jedes Farbschema muss die Kontrastvorgaben erfuellen - sonst ist ein Theme
 // unbrauchbar, egal wie gut es aussieht. Gesammelt geprueft, damit ein Fehler
 // alle betroffenen Schemata auf einmal nennt.
 const dunkelThemen = new Function(`${extractDeclaration("DUNKEL_THEMEN")}\nreturn DUNKEL_THEMEN;`)();
-check("Dunkelmodus: alle fünf Schemata sind definiert",
-  Object.keys(dunkelThemen).join(","), "blau,grau,oled,braun,gruen");
+check("Dunkelmodus: alle acht Schemata sind definiert",
+  Object.keys(dunkelThemen).join(","), "blau,grau,oled,braun,gruen,pink,gelb,rot");
 
 {
   const maengel = [];
@@ -1719,7 +1737,7 @@ check("Dunkelmodus: alle fünf Schemata sind definiert",
     if (grundHell >= 0.05) maengel.push(`${name}: Grund nicht dunkel (${grundHell.toFixed(3)})`);
   }
   check("Alle Farbschemata erfüllen die Kontrastvorgaben", maengel.join(" | "), "");
-  check("Kontrastwerte der Schemata wurden berechnet", werte.length, 5);
+  check("Kontrastwerte der Schemata wurden berechnet", werte.length, 8);
 }
 
 check("Pinball: Haenger-Schutz vorhanden",

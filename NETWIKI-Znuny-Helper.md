@@ -21,7 +21,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 | Punkt | Beschreibung |
 | --- | --- |
-| Aktuelle Version | 1.12.0 (Stand: 04.12.2026) |
+| Aktuelle Version | 1.13.0 (Stand: 04.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | `https://otrs.staff.hsrw/otrs/index.pl*` und `https://otrs.staff.hsrw/otrs/customer.pl*` (Kundenportal) |
@@ -274,7 +274,9 @@ Wichtig: Lokale Notizen sind nicht für andere Personen sichtbar und ersetzen ke
 
 ### Farbschemata
 
-Fünf Schemata zur Auswahl (Popup, Feld **Farbschema**): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (echtes `#000000`), **Braun/Orange** (warm) und **Grün**. Ein Wechsel wirkt sofort ohne Neuladen.
+Acht Schemata zur Auswahl (Popup, Feld **Farbschema**): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (echtes `#000000`), **Braun/Orange**, **Grün**, **Pink**, **Gelb/Gold** und **Rot**. Ein Wechsel wirkt sofort ohne Neuladen.
+
+Die **Schriftfarbe** lässt sich zusätzlich unabhängig vom Schema einstellen (Feld **Schriftfarbe im Dunkelmodus**, Farbwähler). „Farbe des Schemas" setzt zurück. Zu dunkle Werte werden ignoriert, damit nichts unlesbar wird.
 
 Alle Schemata sind auf Kontrast geprüft – der Regressionstest rechnet für jedes Schema nach und verlangt:
 
@@ -293,6 +295,16 @@ Statt weiße Kästen zu ignorieren, rechnet der Reparaturdurchlauf **jede** hell
 - **Dunkle Schrift** auf dunklem Grund wird hell gesetzt; farbige Schrift (Warnungen) wird aufgehellt, statt sie zu verlieren.
 - **Diagramme** (Canvas) werden umgedreht – Fotos und Logos bleiben unberührt.
 - Beim Abschalten werden alle geänderten Werte **exakt zurückgesetzt**.
+
+### Kein weißes Aufblitzen
+
+Ein eigenes Vorlauf-Skript (`src/dark-early.js`) läuft **vor** allem anderen, liest den zuletzt gewählten Zustand aus `localStorage` und setzt Hintergrund und `color-scheme` sofort – die Seite erscheint dadurch von Anfang an dunkel, statt kurz weiß zu blitzen.
+
+### Fenster, Verläufe, Farbkodierung
+
+- **Eingebettete Fenster** (Priorisierung, Schnellantwort, Editor) sind eigene Dokumente. Sie werden mit eigenem Stylesheet und eigener Nachfärbung versorgt – auch wenn sie erst später entstehen (Prüfung alle 1,5 Sekunden).
+- **Verläufe** statt Farbflächen (Znuny und die Kategorie-Färbung nutzen `linear-gradient`) werden erkannt und mit abgedunkelt; Fotos und Logos bleiben unberührt.
+- **Kategorie-Farben** werden themabewusst abgedunkelt, sodass Chip-Beschriftungen lesbar bleiben und der Farbton erkennbar ist.
 
 ## Kundenportal (customer.pl)
 

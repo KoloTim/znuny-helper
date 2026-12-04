@@ -9,6 +9,16 @@
 
   const releases = [
     {
+      version: "1.13.0",
+      items: [
+        "Acht Farbschemata: Blau, Grau, OLED-Schwarz, Braun/Orange, Grün, Pink, Gelb/Gold und Rot – Blau, Grau und Schwarz sind jetzt klar unterscheidbar.",
+        "Schriftfarbe im Dunkelmodus unabhängig einstellbar (Farbwähler, „Farbe des Schemas“ setzt zurück).",
+        "Keine weißen Flächen mehr: Auch Zeilen mit eigener Farbe, Kategorie-Chips und Verläufe werden dunkel gerechnet – die Farbkodierung bleibt erkennbar.",
+        "Fenster wie Priorisierung und Schnellantwort werden mitgefärbt, auch wenn sie erst später aufgehen.",
+        "Kein weißes Aufblitzen beim Laden mehr: Ein Vorlauf-Skript setzt den Hintergrund, bevor die Seite zeichnet."
+      ]
+    },
+    {
       version: "1.12.0",
       items: [
         "Fünf Farbschemata für den Dunkelmodus: Dunkles Blau, Dunkles Grau, OLED-Schwarz, Braun/Orange und Grün.",

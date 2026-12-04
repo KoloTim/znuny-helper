@@ -779,9 +779,95 @@ const szenarien = [
       await w.warte(900);
       const mess = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
       await w.pruefe("Dunkelmodus aktiv", mess.dunkelAktiv === true, mess.zustand);
-      await w.pruefe("Keine hellen Flächen", mess.helleAnzahl === 0, String(mess.helleAnzahl));
+      await w.pruefe("Keine hellen Flächen", mess.helleAnzahl === 0, mess.helle.join(" | ") || "keine");
       await w.pruefe("Kein unleserlicher Text", mess.schlecht === 0, `${mess.schlecht}/${mess.geprueft}`);
       await w.pruefe("Kontrast über 7:1", mess.koerperKontrast >= 7, `${mess.koerperKontrast}:1`);
+    },
+  },
+
+  {
+    name: "dunkelmodus-fenster",
+    seite: "agent-feste-tickets",
+    beschreibung: "Dunkelmodus färbt auch eingebettete Fenster (Priorisierung, Schnellantwort)",
+    einstellungen: { darkMode: "an" },
+    schritte: async (w) => {
+      await w.warte(1800);
+      const lage = JSON.parse(
+        await w.evalJs(`(() => {
+          const rahmen = document.querySelector("#zh-test-rahmen iframe");
+          if (!rahmen || !rahmen.contentDocument) return JSON.stringify({ fehlt: true });
+          const doc = rahmen.contentDocument;
+          const st = getComputedStyle(doc.body);
+          const m = st.backgroundColor.match(/rgba?\\(([^)]+)\\)/);
+          const rgb = m ? m[1].split(",").map((t) => Number(t.trim())).slice(0, 3) : null;
+          return JSON.stringify({
+            dunkel: doc.documentElement.hasAttribute("data-zh-dark"),
+            hatStil: Boolean(doc.getElementById("zh-dark-style")),
+            grund: rgb
+          });
+        })()`)
+      );
+      await w.pruefe("Rahmen ist erreichbar", !lage.fehlt, lage.fehlt ? "kein contentDocument" : "ok");
+      await w.pruefe("Rahmen hat das dunkle Stylesheet", lage.hatStil === true, String(lage.hatStil));
+      await w.pruefe("Rahmen ist als dunkel markiert", lage.dunkel === true, String(lage.dunkel));
+      await w.pruefe(
+        "Rahmen-Hintergrund ist dunkel",
+        Boolean(lage.grund) && lage.grund.every((teil) => teil < 60),
+        JSON.stringify(lage.grund)
+      );
+    },
+  },
+
+  {
+    name: "dunkelmodus-schrift",
+    seite: "agent-feste-tickets",
+    beschreibung: "Eigene Schriftfarbe im Dunkelmodus wird angewendet",
+    einstellungen: { darkMode: "an", darkText: "#ffd9a0" },
+    schritte: async (w) => {
+      await w.warte(900);
+      const farbe = await w.evalJs(`getComputedStyle(document.body).color`);
+      await w.pruefe("Schriftfarbe folgt der Einstellung", farbe === "rgb(255, 217, 160)", farbe);
+      const mess = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
+      await w.pruefe("Mit eigener Schrift weiterhin lesbar", mess.schlecht === 0, String(mess.schlecht));
+    },
+  },
+
+  {
+    name: "dunkelmodus-kategorien",
+    seite: "agent-uebersicht",
+    beschreibung: "Kategorie-Farben sind im Dunkelmodus dunkel und lesbar",
+    einstellungen: { darkMode: "an", ticketCategories: true },
+    schritte: async (w) => {
+      await w.warte(1200);
+      const lage = JSON.parse(
+        await w.evalJs(`(() => {
+          const zelle = [...document.querySelectorAll("td")].find((td) => td.querySelector(".zh-badge")) ||
+            document.querySelector(".zh-cat-ui");
+          if (!zelle) return JSON.stringify({ fehlt: true });
+          const stil = getComputedStyle(zelle);
+          const treffer = String(stil.backgroundImage).match(/rgba?\\(([^)]+)\\)/);
+          const rgb = treffer ? treffer[1].split(",").map((t) => Number(t.trim())).slice(0, 3) : null;
+          const badge = zelle.querySelector(".zh-badge");
+          return JSON.stringify({
+            hintergrund: rgb,
+            markiert: zelle.hasAttribute("data-zh-dark-eigen"),
+            badgeFarbe: badge ? getComputedStyle(badge).color : "",
+            badgeGrund: badge ? getComputedStyle(badge).backgroundColor : ""
+          });
+        })()`)
+      );
+      await w.pruefe("Kategorie-Zelle gefunden", !lage.fehlt, lage.fehlt ? "keine" : "ok");
+      await w.pruefe(
+        "Kategorie-Fläche ist dunkel",
+        Boolean(lage.hintergrund) && lage.hintergrund.every((teil) => teil < 90),
+        JSON.stringify(lage.hintergrund)
+      );
+      await w.pruefe("Kategorie-Fläche ist als eigene Färbung markiert", lage.markiert === true, String(lage.markiert));
+      await w.pruefe(
+        "Badge-Schrift ist hell",
+        /rgb\((?:2[0-9]{2}|1[89][0-9]),/.test(lage.badgeFarbe || ""),
+        lage.badgeFarbe || "(keine)"
+      );
     },
   },
 

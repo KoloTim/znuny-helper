@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.13.0] – 2026-12-04
+
+### Fixed (alles aus den Screenshots abgeleitet)
+- **Weiße Flächen, die trotz Reparatur hell blieben.** Drei Ursachen:
+  1. **Verläufe** statt Farbflächen: Znuny und die Kategorie-Färbung setzen `linear-gradient(...)`. Der Durchlauf übersprang alles mit `background-image` – also auch jede Kategorie-Zelle. Jetzt werden Verläufe erkannt, die erste Farbe gelesen und mit abgedunkelt (`background-image: none` + dunkle Farbe).
+  2. **Eingebettete Fenster** (Priorisierung, Schnellantwort, Editor) sind eigene Dokumente. Sie wurden nur beim Einschalten bedient – spätere Fenster blieben weiß. Jetzt werden sie mit eigenem Stylesheet und eigener Nachfärbung versorgt, alle 1,5 Sekunden geprüft.
+  3. **`iframe`-Elemente selbst** hatten weiße Inline-Hintergründe und wurden nie angefasst; sie stehen jetzt im Kandidaten-Set.
+- **Kategorie-Chips waren unlesbar** (heller Text auf heller Fläche). Kategorie-Farben werden jetzt themabewusst abgedunkelt (`kategorieFarbe`), die Beschriftung bekommt die dazu passende Schriftfarbe; der Durchlauf lässt sie dafür in Ruhe (`data-zh-dark-eigen`) statt sie doppelt zu färben.
+- **Weißes Aufblitzen beim Laden.** Neues Vorlauf-Skript `src/dark-early.js`, erstes Inhaltsskript: liest den letzten Zustand aus `localStorage` und setzt Hintergrund und `color-scheme` inline, bevor die Seite zeichnet.
+- **Zustandsreste aus der Vorsitzung:** Beim Abschalten blieben die Inline-Werte des Vorlaufs und dessen `<style>` stehen (Seite blieb schwarz). Sie werden jetzt exakt zurückgenommen – auch in eingebetteten Fenstern.
+- **Eigene Schriftfarbe wirkte nicht sofort**, wenn nur sie sich änderte: Ein Wechsel von Schema *oder* Schriftfarbe baut das Stylesheet jetzt neu.
+
+### Added
+- **Drei weitere Farbschemata:** **Pink**, **Gelb/Gold**, **Rot** – insgesamt acht.
+- **Blau, Grau und OLED-Schwarz deutlich unterscheidbar** (Blau mit Blaustich, Grau neutral, OLED reines `#000000`).
+- **Eigene Schriftfarbe** unabhängig vom Schema (Farbwähler + „Farbe des Schemas"); zu dunkle Werte werden ignoriert.
+- **Tests:** `dunkelmodus-fenster` (iframe bekommt Stylesheet und dunklen Grund), `dunkelmodus-schrift` (eigene Schriftfarbe wird angewendet und bleibt lesbar), `dunkelmodus-kategorien` (Kategoriefläche dunkel, Badge-Schrift hell). Acht Schemata werden einzeln auf Kontrast geprüft.
+
 ## [1.12.0] – 2026-12-04
 
 ### Fixed

@@ -25,11 +25,12 @@
     minigames: true,
     pacmanDifficulty: "normal",
     darkMode: "aus",
-    darkTheme: "blau"
+    darkTheme: "blau",
+    darkText: ""
   };
 
   const DARK_MODI = ["aus", "system", "an"];
-  const DARK_THEMEN = ["blau", "grau", "oled", "braun", "gruen"];
+  const DARK_THEMEN = ["blau", "grau", "oled", "braun", "gruen", "pink", "gelb", "rot"];
 
   const PACMAN_STUFEN = ["leicht", "normal", "schwer"];
 
@@ -136,11 +137,24 @@
     settings.pacmanDifficulty = lesePacmanStufe(form.elements.pacmanDifficulty?.value);
     settings.darkMode = leseDarkModus(form.elements.darkMode?.value);
     settings.darkTheme = leseDarkTheme(form.elements.darkTheme?.value);
+    const textFeld = form.elements.darkText;
+    if (textFeld?.dataset.zuruecksetzen === "1") {
+      settings.darkText = "";
+      delete textFeld.dataset.zuruecksetzen;
+    } else {
+      settings.darkText = leseDarkText(textFeld?.value);
+    }
     return settings;
   }
 
   function leseDarkTheme(wert) {
     return DARK_THEMEN.includes(wert) ? wert : DEFAULT_SETTINGS.darkTheme;
+  }
+
+  // Leerer Wert heisst "Farbe des Schemas".
+  function leseDarkText(wert) {
+    const text = String(wert || "").trim();
+    return /^#[0-9a-f]{6}$/i.test(text) ? text.toLowerCase() : "";
   }
 
   function leseDarkModus(wert) {
@@ -157,6 +171,7 @@
       if (key === "pacmanDifficulty") return;
       if (key === "darkMode") return;
       if (key === "darkTheme") return;
+      if (key === "darkText") return;
       if (form.elements[key]) {
         form.elements[key].checked = Boolean(value);
       }
@@ -172,6 +187,11 @@
 
     if (form.elements.darkTheme) {
       form.elements.darkTheme.value = leseDarkTheme(settings.darkTheme);
+    }
+
+    if (form.elements.darkText) {
+      form.elements.darkText.value = leseDarkText(settings.darkText) || "#e6e9f0";
+      form.elements.darkText.dataset.eigen = leseDarkText(settings.darkText) ? "1" : "";
     }
 
     const presets = Array.isArray(settings.pendingDatePresets) && settings.pendingDatePresets.length
@@ -570,8 +590,22 @@
     }, 2600);
   }
 
-  function initDiagnose() {
-    diagnoseCopy?.addEventListener("click", () => {
+  // "Farbe des Schemas" setzt die eigene Schriftfarbe zurueck (leerer Wert).
+  function initDarkTextReset() {
+    const knopf = document.getElementById("darkTextReset");
+    const feld = document.getElementById("darkText");
+    if (!knopf || !feld) return;
+    knopf.addEventListener("click", () => {
+      feld.value = "#e6e9f0";
+      feld.dataset.eigen = "";
+      // Ueber das Formular speichern: readForm liest darkText, aber der Wert
+      // soll leer sein - deshalb direkt setzen und das change-Ereignis ausloesen.
+      feld.dataset.zuruecksetzen = "1";
+      feld.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  function initDiagnose() {    diagnoseCopy?.addEventListener("click", () => {
       zeigeDiagnose().catch((error) => {
         status.textContent = "Diagnose fehlgeschlagen";
         console.warn("Znuny Helper: Diagnose fehlgeschlagen:", error);
@@ -596,7 +630,8 @@
     renderSoundSelect();
     renderCustomSoundList();
     initSoundSettings();
-    initDiagnose();
+    initDarkTextReset();
+  initDiagnose();
     initMaster();
   }
 
