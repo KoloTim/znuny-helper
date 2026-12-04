@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.13.1] – 2026-12-04
+
+### Removed
+- **Eigene Schriftfarbe wieder entfernt.** Sie hat mehr kaputt gemacht als geholfen (weiße Felder, unlesbare Stellen). Die Schriftfarbe kommt jetzt wieder fest aus dem Farbschema; das Feld im Popup und der zugehörige Speicherwert sind weg.
+
+### Fixed
+- **Editor/Textfeld im Antwortfenster blieb weiß** (heller Text auf weißer Fläche). Ursache: Der Editor sitzt in einem **Rahmen im Rahmen**; die Suche kannte nur die oberste Ebene. Jetzt werden Dokumente **rekursiv** bis Tiefe 3 eingesammelt und jedes bekommt Stylesheet, Grundfläche und Nachfärbung.
+- **Vorlagen-Knöpfe verloren ihre Farbe** („mit Schwarz überschrieben"). Kleine Bedienelemente (Knopf, Link, Chip) wurden wie große Flächen behandelt. Jetzt gilt: Kleine Elemente behalten deutlich mehr Farbe (Helligkeit 0,28–0,40), große Flächen werden richtig dunkel – nur so bleiben Vorlagen unterscheidbar.
+- **Schrift wurde am falschen Untergrund ausgerichtet.** Bisher wurde nur „dunkle Schrift" aufgehellt – auf einer weißen Fläche ergab das hell auf hell (Kontrast 1:1 bei OLED). Jetzt gibt es **zwei Durchgänge**: erst Flächen abdunkeln, dann die Schrift am **tatsächlichen Untergrund** prüfen (Kontrast unter 4,5:1 wird korrigiert) – bei dunklem Grund hell, bei hellem Grund dunkel, Farbton bleibt bei farbiger Schrift erhalten.
+
+### Tests
+- 464 Prüfungen (neu: Schrift am echten Untergrund, rekursive Rahmen, Schema-Schriftfarbe statt eigener).
+- Szenarien: `dunkelmodus-an` (Statuszelle jetzt Helligkeit 0,10 / Farbton 73°, 0 unleserliche Stellen), `dunkelmodus-kategorien`, `dunkelmodus-fenster`, `dunkelmodus-thema` (OLED) – alle grün.
+
 ## [1.13.0] – 2026-12-04
 
 ### Fixed (alles aus den Screenshots abgeleitet)

@@ -28,11 +28,9 @@
 
   var modus = "";
   var thema = "blau";
-  var schrift = "";
   try {
     modus = window.localStorage.getItem("zhDarkModus") || "";
     thema = window.localStorage.getItem("zhDarkThema") || "blau";
-    schrift = window.localStorage.getItem("zhDarkSchrift") || "";
   } catch (fehler) {
     return;
   }
@@ -50,7 +48,7 @@
   if (!aktiv) return;
 
   var farben = FARBEN[thema] || FARBEN.blau;
-  var textfarbe = /^#[0-9a-f]{6}$/i.test(schrift) ? schrift : farben[1];
+  var textfarbe = farben[1];
 
   var wurzel = document.documentElement;
   if (!wurzel) return;

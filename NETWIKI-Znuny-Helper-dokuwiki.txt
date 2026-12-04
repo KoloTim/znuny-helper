@@ -22,7 +22,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 ===== Technische Grundlage =====
 
 ^ Punkt ^ Beschreibung ^
-| Aktuelle Version | 1.13.0 (Stand: 04.12.2026) |
+| Aktuelle Version | 1.13.1 (Stand: 04.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | ''%%https://otrs.staff.hsrw/otrs/index.pl*%%'' und ''%%https://otrs.staff.hsrw/otrs/customer.pl*%%'' (Kundenportal) |
@@ -288,7 +288,6 @@ Lokale Notizen sind nicht für andere Personen sichtbar und ersetzen keine inter
 
 Acht Schemata zur Auswahl (Popup, Feld **Farbschema**): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (echtes ''#000000''), **Braun/Orange**, **Grün**, **Pink**, **Gelb/Gold** und **Rot**. Ein Wechsel wirkt sofort ohne Neuladen.
 
-Die **Schriftfarbe** lässt sich zusätzlich unabhängig vom Schema einstellen (Feld **Schriftfarbe im Dunkelmodus**, Farbwähler). "Farbe des Schemas" setzt zurück.
 
 Alle Schemata sind auf Kontrast geprüft – der Regressionstest rechnet für jedes Schema nach und verlangt: Text auf Karte mindestens 7:1, Text auf Seitenfläche mindestens 7:1, Links mindestens 4,5:1, gedämpfter Text mindestens 4,5:1.
 
@@ -310,6 +309,9 @@ Ein eigenes Vorlauf-Skript (''src/dark-early.js'') läuft **vor** allem anderen,
   * **Eingebettete Fenster** (Priorisierung, Schnellantwort, Editor) sind eigene Dokumente. Sie werden mit eigenem Stylesheet und eigener Nachfärbung versorgt – auch wenn sie erst später entstehen.
   * **Verläufe** statt Farbflächen werden erkannt und mit abgedunkelt; Fotos und Logos bleiben unberührt.
   * **Kategorie-Farben** werden themabewusst abgedunkelt, sodass Chip-Beschriftungen lesbar bleiben.
+  * **Zwei Durchgänge:** erst helle Flächen abdunkeln, dann die Schrift am tatsächlichen Untergrund ausrichten.
+  * **Vorlagen-Knöpfe und Chips** behalten ihre Farbe; kleine Bedienelemente werden weniger stark abgedunkelt.
+  * **Verschachtelte Fenster** (Editor im Antwortfenster) werden rekursiv mitgefärbt.
 
 ===== Kundenportal (customer.pl) =====
 

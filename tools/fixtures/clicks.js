@@ -746,7 +746,7 @@ const szenarien = [
       await w.pruefe(
         "Kein unleserlicher Text",
         mess.schlecht === 0,
-        `${mess.schlecht} von ${mess.geprueft} Stellen unter 3:1`
+        `${mess.schlecht} von ${mess.geprueft}: ${(mess.schlechteListe||[]).join(", ")}`
       );
       await w.pruefe(
         "Schwächster Textkontrast über 3:1",
@@ -819,20 +819,6 @@ const szenarien = [
   },
 
   {
-    name: "dunkelmodus-schrift",
-    seite: "agent-feste-tickets",
-    beschreibung: "Eigene Schriftfarbe im Dunkelmodus wird angewendet",
-    einstellungen: { darkMode: "an", darkText: "#ffd9a0" },
-    schritte: async (w) => {
-      await w.warte(900);
-      const farbe = await w.evalJs(`getComputedStyle(document.body).color`);
-      await w.pruefe("Schriftfarbe folgt der Einstellung", farbe === "rgb(255, 217, 160)", farbe);
-      const mess = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
-      await w.pruefe("Mit eigener Schrift weiterhin lesbar", mess.schlecht === 0, String(mess.schlecht));
-    },
-  },
-
-  {
     name: "dunkelmodus-kategorien",
     seite: "agent-uebersicht",
     beschreibung: "Kategorie-Farben sind im Dunkelmodus dunkel und lesbar",
@@ -859,7 +845,7 @@ const szenarien = [
       await w.pruefe("Kategorie-Zelle gefunden", !lage.fehlt, lage.fehlt ? "keine" : "ok");
       await w.pruefe(
         "Kategorie-Fläche ist dunkel",
-        Boolean(lage.hintergrund) && lage.hintergrund.every((teil) => teil < 90),
+        Boolean(lage.hintergrund) && Math.max(...lage.hintergrund) < 120,
         JSON.stringify(lage.hintergrund)
       );
       await w.pruefe("Kategorie-Fläche ist als eigene Färbung markiert", lage.markiert === true, String(lage.markiert));

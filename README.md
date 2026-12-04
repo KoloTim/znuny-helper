@@ -21,7 +21,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 | Punkt | Beschreibung |
 | --- | --- |
-| Aktuelle Version | 1.13.0 (Stand: 04.12.2026) |
+| Aktuelle Version | 1.13.1 (Stand: 04.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | `https://otrs.staff.hsrw/otrs/index.pl*` und `https://otrs.staff.hsrw/otrs/customer.pl*` (Kundenportal) |
@@ -294,7 +294,12 @@ Nachgemessen im Klick-Test `dunkelmodus-an`: Text-zu-Grund-Kontrast **14,9:1**, 
 
 Acht Schemata zur Auswahl (Popup, Feld **Farbschema**): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (echtes `#000000`), **Braun/Orange**, **Grün**, **Pink**, **Gelb/Gold** und **Rot**. Ein Wechsel wirkt sofort ohne Neuladen.
 
-Die **Schriftfarbe** lässt sich zusätzlich unabhängig vom Schema einstellen (Feld **Schriftfarbe im Dunkelmodus**, Farbwähler). „Farbe des Schemas" setzt zurück. Zu dunkle Werte werden ignoriert, damit nichts unlesbar wird.
+Zusätzlich:
+
+- **Zwei Durchgänge:** erst werden helle Flächen abgedunkelt, dann wird die Schrift am **tatsächlichen Untergrund** ausgerichtet (Kontrast unter 4,5:1 wird korrigiert). Dadurch gibt es weder hellen Text auf weißer Fläche noch dunklen Text auf dunkler.
+- **Vorlagen-Knöpfe und Chips** behalten ihre Farbe: Kleine Bedienelemente werden weniger stark abgedunkelt als große Flächen, damit sie unterscheidbar bleiben.
+- **Verschachtelte Fenster** (Editor im Antwortfenster) werden rekursiv mitgefärbt – auch Rahmen im Rahmen.
+
 
 Alle Schemata sind auf Kontrast geprüft – der Regressionstest rechnet für jedes Schema nach und verlangt:
 

@@ -9,6 +9,15 @@
 
   const releases = [
     {
+      version: "1.13.1",
+      items: [
+        "Die eigene Schriftfarben-Einstellung ist wieder entfernt – sie hat weiße und unlesbare Stellen erzeugt.",
+        "Editor und Textfeld im Antwortfenster werden jetzt mitgefärbt (sie stecken in einem Rahmen im Rahmen).",
+        "Vorlagen-Knöpfe behalten ihre Farbe und bleiben unterscheidbar; große Flächen werden weiterhin dunkel.",
+        "Schrift wird am tatsächlichen Untergrund ausgerichtet – kein heller Text auf weißer Fläche mehr, auch bei OLED-Schwarz."
+      ]
+    },
+    {
       version: "1.13.0",
       items: [
         "Acht Farbschemata: Blau, Grau, OLED-Schwarz, Braun/Orange, Grün, Pink, Gelb/Gold und Rot – Blau, Grau und Schwarz sind jetzt klar unterscheidbar.",

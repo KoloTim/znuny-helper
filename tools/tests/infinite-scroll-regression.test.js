@@ -629,7 +629,7 @@ check("Jedes Feld im Popup ist eine bekannte Einstellung",
   htmlNames.filter((name) => !popupKeys.includes(name)), []);
 check("Popup und Content-Script kennen dieselben Einstellungen", popupKeys, contentKeys);
 check("Werte-Einstellungen sind bekannt und haben Felder im Popup",
-  werteKeys.join(","), "darkMode,darkText,darkTheme,pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
+  werteKeys.join(","), "darkMode,darkTheme,pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
 check("Dunkelmodus ist ein Auswahlfeld im Popup",
   popupHtml.includes('id="darkMode"') &&
     popupHtml.includes('value="aus"') &&
@@ -1663,7 +1663,7 @@ check("Dunkelmodus: Drucken wird wieder hell",
   true);
 check("Dunkelmodus: helle Flächen werden nachgerechnet",
   source.includes("function dunkelNachfaerben(doc = document)") &&
-    source.includes("const neu = dunkleVariante(rgb, theme);"),
+    source.includes("dunkleVariante(rgb, theme, klein)"),
   true);
 check("Dunkelmodus: Verläufe werden mitgerechnet (Kategorie-Chips)",
   source.includes("const istVerlauf = hatBild") &&
@@ -1676,20 +1676,27 @@ check("Dunkelmodus: eigene Kategorie-Farben werden nicht doppelt gefärbt",
 check("Dunkelmodus: Fenster und iframes werden mitgefärbt",
   source.includes("function dunkelRahmen()") && source.includes("dunkelRahmen();"),
   true);
-check("Dunkelmodus: eigene Schriftfarbe ist einstellbar",
-  source.includes("function dunkelSchriftfarbe(theme)") &&
-    source.includes("--zh-dm-text: ${schrift};"),
+check("Dunkelmodus: Schriftfarbe kommt aus dem Schema",
+  !source.includes("darkText") && source.includes("--zh-dm-text: ${f.text};"),
+  true);
+check("Dunkelmodus: Schrift wird am echten Untergrund ausgerichtet",
+  source.includes("function effektiverHintergrund(element, doc)") &&
+    source.includes("farbKontrast(schrift, grund) >= 4.5"),
+  true);
+check("Dunkelmodus: verschachtelte Rahmen werden gefunden",
+  source.includes("function dunkelDokumente(doc = document, tiefe = 0, ziel = [])") &&
+    source.includes("dunkelDokumente(kind, tiefe + 1, ziel)"),
   true);
 check("Dunkelmodus: Vorlauf-Skript gegen das weiße Aufblitzen",
   fs.existsSync(path.join(path.dirname(CONTENT_PATH), "dark-early.js")),
   true);
 check("Dunkelmodus: Abdunklung behält den Farbton",
-  source.includes("function dunkleVariante(rgb, theme)") &&
+  source.includes("function dunkleVariante(rgb, theme, klein = false)") &&
     source.includes("function rgbZuHsl(rgb)") &&
     source.includes("function hslZuRgb(h, s, l)"),
   true);
 check("Dunkelmodus: auch Rahmen werden abgedunkelt",
-  source.includes('setzeDunkelWert(element, "border-color", dunkelThemeFarben(theme).border);'),
+  source.includes('setzeDunkelWert(element, "border-color", farben.border);'),
   true);
 check("Dunkelmodus: helle Flächen bekommen hellen Text",
   source.includes(":root[data-zh-dark] [data-zh-dark-tint] {") &&
