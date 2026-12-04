@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.13.5] – 2026-12-04
+
+### Fixed
+- **Personen-Vorlagen verloren ihre Farben.** Zwei Ursachen:
+  1. Meine globale Link-Regel (`a { color: Akzent }`) hat die Schrift **aller** Links überschrieben – auch der farbigen Vorlagen-Knöpfe. Jetzt sind Links und Knöpfe mit eigener Fläche ausgenommen (`:not([data-zh-dark-eigen])`); ihre Schriftfarbe wird aus der Originalfarbe bzw. aus dem Untergrund bestimmt.
+  2. Kleine, kräftig gefärbte Chips („Tim", „Randy") wurden mitgedunkelt. Sie werden jetzt **gar nicht** umgefärbt – Farbe und Schrift bleiben wie sie sind.
+- **Weiße Kästen in den Feldern** (heller Block hinter dem Wert): Elemente **innerhalb** eines Formularfeldes (`.Field`, `.Value`, `.FieldCell`), die nicht selbst ein Eingabeelement sind, bekommen einen durchsichtigen Hintergrund – der dunkle Feldergrund scheint durch.
+
+### Tests
+- Das Beispielblatt hat jetzt zwei farbige Personen-Chips (grün, violett) und einen weißen Kasten im Feld. Geprüft: Chip behält `rgb(46, 125, 50)` **und** weiße Schrift, Kasten wird `rgba(0, 0, 0, 0)`, keine unleserliche Stelle mehr (0/44).
+- Die Diagnose meldet helle Flächen jetzt ab 400 px² und mit Umgebung (`span.Pill 110x22 in div#Field_1.Value`).
+
 ## [1.13.4] – 2026-12-04
 
 ### Fixed

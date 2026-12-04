@@ -9,6 +9,14 @@
 
   const releases = [
     {
+      version: "1.13.5",
+      items: [
+        "Personen-Vorlagen behalten ihre eigenen Farben und ihre Schriftfarbe.",
+        "Weiße Kästen in Formularfeldern sind weg – der dunkle Feldergrund scheint durch.",
+        "Die Diagnose nennt helle Flächen jetzt ab 400 px² und mit ihrer Umgebung."
+      ]
+    },
+    {
       version: "1.13.4",
       items: [
         "Werte in gesperrten Feldern sind lesbar – sie stehen als Platzhalter im Feld und wurden vom Browser blass gezeichnet.",

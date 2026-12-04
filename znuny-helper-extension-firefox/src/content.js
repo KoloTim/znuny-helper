@@ -10335,8 +10335,10 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     :root[data-zh-dark] textarea::placeholder {
       color: var(--zh-dm-text-leise) !important;
     }
-    :root[data-zh-dark] a,
-    :root[data-zh-dark] a:visited {
+    /* Eigene Faerbung (Personen-Vorlagen, Kategorie-Chips) bleibt unberuehrt -
+       sonst ueberschreibt die Linkfarbe die Farben der Vorlagen. */
+    :root[data-zh-dark] a:not([data-zh-dark-eigen]),
+    :root[data-zh-dark] a:not([data-zh-dark-eigen]):visited {
       color: var(--zh-dm-accent) !important;
     }
     :root[data-zh-dark] a:hover,
@@ -10364,13 +10366,13 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     }
     /* Nachgerechnete Flaechen: Der Hintergrund kommt als Inline-Wert, hier wird
        nur die Schrift hell gehalten, damit dunkle Schrift nicht verschwindet. */
-    :root[data-zh-dark] [data-zh-dark-tint] {
+    :root[data-zh-dark] [data-zh-dark-tint]:not([data-zh-dark-eigen]) {
       color: var(--zh-dm-text) !important;
     }
     :root[data-zh-dark] [data-zh-dark-tint] :where(p, span, div, td, th, li, label, strong, b, em, small, h1, h2, h3, h4, h5, h6, dt, dd) {
       color: var(--zh-dm-text) !important;
     }
-    :root[data-zh-dark] [data-zh-dark-tint] a {
+    :root[data-zh-dark] [data-zh-dark-tint] a:not([data-zh-dark-eigen]) {
       color: var(--zh-dm-accent) !important;
     }
     /* Eigene Bausteine */
@@ -10653,6 +10655,24 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       anzahl += 1;
     }
 
+    // Znuny zeigt Werte teils in eigenen Elementen INNERHALB des Feldes an
+    // (weisser Kasten hinter dem Text). Solche hellen Flaechen im Feld werden
+    // durchsichtig, damit der dunkle Feldergrund durchscheint.
+    for (const behaelter of doc.querySelectorAll(".Field, .Value, .FieldCell")) {
+      for (const kind of behaelter.querySelectorAll("*")) {
+        if (["INPUT", "SELECT", "TEXTAREA"].includes(kind.tagName)) continue;
+        const stilKind = getComputedStyle(kind);
+        if (farbeIstDurchsichtig(stilKind.backgroundColor)) continue;
+        const kindRgb = leseFarbe(stilKind.backgroundColor);
+        if (!kindRgb) continue;
+        // Farbige Markierungen im Feld (z. B. Prioritaets-Punkt) bleiben.
+        if (rgbZuHsl(kindRgb)[1] > 0.35) continue;
+        // Alles andere im Feld ist Rahmenwerk um den Wert: durchsichtig machen,
+        // damit der dunkle Feldergrund durchscheint (weisser Kasten weg).
+        setzeDunkelWert(kind, "background-color", "transparent");
+      }
+    }
+
     // Durchgang 1: helle Flaechen abdunkeln.
     for (const element of kandidaten) {
       if (anzahl > 4000) break;
@@ -10696,15 +10716,33 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
       if (rgb && farbHelligkeit(rgb) >= 0.5) {
         const kasten = element.getBoundingClientRect();
-        // Nur kompakte Bedienelemente behalten viel Farbe (Vorlagen-Knoepfe,
-        // Chips). Tabellenzellen und grosse Flaechen werden richtig dunkel.
+        const flaeche = kasten.width * kasten.height;
         const klein =
-          kasten.width * kasten.height < 8000 &&
+          flaeche < 8000 &&
           ["BUTTON", "A", "LABEL", "SPAN", "INPUT", "SELECT", "STRONG", "B"].includes(element.tagName);
-        setzeDunkelWert(element, "background-color", rgbCss(dunkleVariante(rgb, theme, klein)));
-        if (istVerlauf) setzeDunkelWert(element, "background-image", "none");
-        element.setAttribute("data-zh-dark-tint", "1");
-        anzahl += 1;
+
+        // Personen-Vorlagen und andere farbige Chips haben ihre EIGENEN Farben.
+        // Sie werden nicht umgefaerbt: klein, deutlich bunt, und die Schrift ist
+        // darauf schon lesbar. Nur so bleiben "Tim", "Randy" usw. unterscheidbar.
+        const schriftChip = leseFarbe(stil.color);
+        const farbigerChip =
+          flaeche < 8000 &&
+          ["BUTTON", "A", "LABEL", "SPAN"].includes(element.tagName) &&
+          rgbZuHsl(rgb)[1] > 0.3 &&
+          Boolean(schriftChip) &&
+          farbKontrast(schriftChip, rgb) >= 4.5;
+
+        if (farbigerChip) {
+          // Eigene Farbe behalten - auch die Schriftfarbe. Markiert, damit die
+          // Link- und Textregeln sie nicht ueberschreiben.
+          element.setAttribute("data-zh-dark-eigen", "1");
+          element.removeAttribute("data-zh-dark-tint");
+        } else {
+          setzeDunkelWert(element, "background-color", rgbCss(dunkleVariante(rgb, theme, klein)));
+          if (istVerlauf) setzeDunkelWert(element, "background-image", "none");
+          element.setAttribute("data-zh-dark-tint", "1");
+          anzahl += 1;
+        }
       }
 
       if (parseFloat(stil.borderTopWidth) > 0) {
@@ -10713,6 +10751,31 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
           setzeDunkelWert(element, "border-color", farben.border);
         }
       }
+    }
+
+    // Links und Knoepfe mit eigener Flaeche (Personen-Vorlagen, farbige
+    // Schaltflaechen) behalten ihre Schriftfarbe. Die allgemeine Linkfarbe
+    // wuerde sie sonst ueberschreiben - genau das machte die Vorlagen farblos.
+    for (const element of doc.querySelectorAll("a, button")) {
+      if (element.hasAttribute("data-zh-dark-tint")) continue;
+      const stil = getComputedStyle(element);
+      if (farbeIstDurchsichtig(stil.backgroundColor)) continue;
+      const grund = leseFarbe(stil.backgroundColor);
+      if (!grund) continue;
+
+      // Wichtig: Die berechnete Schriftfarbe ist hier schon die Linkfarbe des
+      // Themes. Die urspruengliche Wunschfarbe steht - wenn ueberhaupt - im
+      // style-Attribut. Sonst wird aus dem Untergrund eine lesbare Farbe.
+      const autor = element.style.color ? leseFarbe(element.style.color) : null;
+      const ziel =
+        autor && farbKontrast(autor, grund) >= 4.5
+          ? autor
+          : farbHelligkeit(grund) < 0.5
+            ? leseFarbe("#f2f2f2")
+            : leseFarbe("#14161c");
+
+      element.setAttribute("data-zh-dark-eigen", "1");
+      if (ziel) setzeDunkelWert(element, "color", rgbCss(ziel));
     }
 
     // Durchgang 2: Schrift an den tatsaechlichen Untergrund anpassen. Das ist
@@ -14152,7 +14215,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         for (const element of document.body.querySelectorAll("*")) {
           if (treffer.length >= 12) break;
           const kasten = element.getBoundingClientRect();
-          if (kasten.width * kasten.height < 2000) continue;
+          if (kasten.width * kasten.height < 400) continue;
           const stil = getComputedStyle(element);
           if (stil.visibility === "hidden" || stil.display === "none") continue;
           if (stil.backgroundImage && stil.backgroundImage !== "none" && !/gradient\(/i.test(stil.backgroundImage)) continue;
@@ -14160,8 +14223,15 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
           const rgb = leseFarbe(stil.backgroundColor);
           if (!rgb || farbHelligkeit(rgb) < 0.55) continue;
           const klassen = String(element.className || "").split(" ").filter(Boolean).slice(0, 2).join(".");
+          const eltern = element.parentElement;
+          const elternKlasse = eltern
+            ? String(eltern.className || "").split(" ").filter(Boolean).slice(0, 1).join(".")
+            : "";
+          const umgebung = eltern
+            ? ` in ${eltern.tagName.toLowerCase()}${eltern.id ? "#" + eltern.id : ""}${elternKlasse ? "." + elternKlasse : ""}`
+            : "";
           treffer.push(
-            `${element.tagName.toLowerCase()}${element.id ? "#" + element.id : ""}${klassen ? "." + klassen : ""} ${Math.round(kasten.width)}x${Math.round(kasten.height)}`
+            `${element.tagName.toLowerCase()}${element.id ? "#" + element.id : ""}${klassen ? "." + klassen : ""} ${Math.round(kasten.width)}x${Math.round(kasten.height)}${umgebung}`
           );
         }
         return treffer;

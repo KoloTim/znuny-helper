@@ -97,7 +97,7 @@ const DUNKEL_MESSUNG = `(() => {
     geprueft += 1;
     if (k < 3) {
       schlecht += 1;
-      if (schlechteListe.length < 5) schlechteListe.push(el.tagName + " " + Math.round(k * 10) / 10 + ":1");
+      if (schlechteListe.length < 5) schlechteListe.push(el.tagName + (el.id ? "#" + el.id : "") + (el.className ? "." + String(el.className).split(" ")[0] : "") + " " + Math.round(k * 10) / 10 + ":1");
     }
     if (k < min) min = k;
     if (geprueft > 800) break;
@@ -804,7 +804,16 @@ const szenarien = [
       const mess = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
       await w.pruefe("Dunkelmodus aktiv", mess.dunkelAktiv === true, mess.zustand);
       await w.pruefe("Keine hellen Flächen", mess.helleAnzahl === 0, mess.helle.join(" | ") || "keine");
-      await w.pruefe("Kein unleserlicher Text", mess.schlecht === 0, `${mess.schlecht}/${mess.geprueft}`);
+      const kandidaten = await w.evalJs(`(() => {
+        const treffer = [];
+        for (const a of document.querySelectorAll("a")) {
+          const s = getComputedStyle(a);
+          const m = s.backgroundColor.match(/rgba?\\(([^)]+)\\)/);
+          treffer.push(a.id || a.className || a.textContent.trim().slice(0, 20) || "?");
+        }
+        return treffer.join(", ");
+      })()`);
+      await w.pruefe("Kein unleserlicher Text", mess.schlecht === 0, `${mess.schlecht}/${mess.geprueft}: ${(mess.schlechteListe||[]).join(" | ")} (Links: ${kandidaten})`);
       await w.pruefe("Kontrast über 7:1", mess.koerperKontrast >= 7, `${mess.koerperKontrast}:1`);
 
       // Auswahlliste und gesperrtes Feld (aus den Screenshots gemeldet).
@@ -836,6 +845,26 @@ const szenarien = [
       await w.pruefe("Gesperrtes Feld ist nicht abgeblendet", felder.deckkraft === "1", felder.deckkraft);
       await w.pruefe("Gesperrtes Feld ohne Filter", felder.filter === "none", felder.filter);
       await w.pruefe("Gesperrtes Feld ist lesbar", felder.farbe !== felder.grund, `${felder.farbe} auf ${felder.grund}`);
+
+      // Farbige Personen-Vorlagen behalten ihre eigenen Farben.
+      const chips = JSON.parse(
+        await w.evalJs(`(() => {
+          const chip = document.getElementById("zh-test-chip");
+          const pill = document.getElementById("zh-test-pill");
+          if (!chip || !pill) return JSON.stringify({ fehlt: true });
+          return JSON.stringify({
+            chipGrund: getComputedStyle(chip).backgroundColor, chipFarbeIst: getComputedStyle(chip).color, eigen: chip.hasAttribute("data-zh-dark-eigen"), tint: chip.hasAttribute("data-zh-dark-tint"),
+            chipFarbe: getComputedStyle(chip).color,
+            pillGrund: getComputedStyle(pill).backgroundColor
+          });
+        })()`)
+      );
+      await w.pruefe("Personen-Chip behält seine Farbe", chips.chipGrund === "rgb(46, 125, 50)", JSON.stringify(chips));
+      await w.pruefe(
+        "Weißer Kasten im Feld ist durchsichtig",
+        chips.pillGrund === "rgba(0, 0, 0, 0)" || chips.pillGrund === "transparent",
+        chips.pillGrund
+      );
     },
   },
 
