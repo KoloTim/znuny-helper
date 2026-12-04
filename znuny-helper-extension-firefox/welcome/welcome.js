@@ -9,6 +9,13 @@
 
   const releases = [
     {
+      version: "1.13.4",
+      items: [
+        "Werte in gesperrten Feldern sind lesbar – sie stehen als Platzhalter im Feld und wurden vom Browser blass gezeichnet.",
+        "Artikelzeilen bleiben nicht mehr hell: Durchsichtige Hintergründe gelten nicht mehr als „schon dunkel“, und Zeilen, die nur über ein Hintergrundbild hell sind, werden mitgefärbt."
+      ]
+    },
+    {
       version: "1.13.3",
       items: [
         "Die aufgeklappte Auswahlliste ist jetzt dunkel statt weiß.",

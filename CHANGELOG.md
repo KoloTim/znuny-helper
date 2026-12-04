@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.13.4] – 2026-12-04
+
+### Fixed
+- **Blasse Schrift in gesperrten Feldern** („ServiceRequest", „2nd Line", „ITSM"): Znuny schreibt die Werte als **Platzhalter** in die Felder. Den zeichnet der Browser mit eigener, blasser Farbe – meine Feld-Regeln griffen dort nicht. Jetzt gibt es eine `::placeholder`-Regel mit der gedämpften Themenfarbe und voller Deckkraft.
+- **Artikelzeilen blieben hell** (gelb/pink/weiß, Schrift darauf kaum lesbar). Zwei Ursachen:
+  1. Ein **durchsichtiger** Hintergrund (`rgba(0, 0, 0, 0)`) wurde als Schwarz gelesen. Solche Flächen galten damit als „schon dunkel" und wurden übersprungen – obwohl das Hintergrundbild sie hell malt.
+  2. Elemente mit `background-image` wurden pauschal übersprungen. Znuny färbt Zeilen aber über 1-px-Bildchen ein.
+  - Jetzt gilt: durchsichtig ist **keine** Farbe, und entscheidend ist die Farbe, nicht das Bild. Zeilen/Zellen, die nur über ein Bild hell sind, werden auf die Themenfläche gesetzt (Bild entfernt), Fotos und Symbole bleiben unberührt.
+
+### Tests
+- Das Beispielblatt enthält jetzt eine Zeile, die **nur** über ein Hintergrundbild hell ist (wie Znunys Artikelzeilen). Geprüft wird: Bild entfernt, Fläche dunkel (`rgb(19, 28, 43)`).
+
 ## [1.13.3] – 2026-12-04
 
 ### Fixed

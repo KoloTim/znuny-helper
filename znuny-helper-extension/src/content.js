@@ -10316,6 +10316,16 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     :root[data-zh-dark] textarea {
       color-scheme: dark !important;
     }
+    /* Znuny schreibt die Werte teils als Platzhalter in die Felder. Der wird
+       vom Browser mit eigener, blasser Farbe gezeichnet - genau der kaum
+       lesbare Text in den Einstellungen. */
+    :root[data-zh-dark] ::placeholder,
+    :root[data-zh-dark] .Field ::placeholder,
+    :root[data-zh-dark] input::placeholder,
+    :root[data-zh-dark] textarea::placeholder {
+      color: var(--zh-dm-text-leise) !important;
+      opacity: 1 !important;
+    }
     :root[data-zh-dark] option,
     :root[data-zh-dark] optgroup {
       background-color: var(--zh-dm-input) !important;
@@ -10637,6 +10647,8 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       setzeDunkelWert(element, "filter", "none");
       // Damit der Browser die aufgeklappte Liste dunkel zeichnet.
       setzeDunkelWert(element, "color-scheme", "dark");
+      // Platzhalter erben die Textfarbe nicht - deshalb separat setzen.
+      setzeDunkelWert(element, "--zh-platzhalter", farben.textLeise);
       element.setAttribute("data-zh-dark-tint", "1");
       anzahl += 1;
     }
@@ -10650,24 +10662,49 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
       const hatBild = stil.backgroundImage && stil.backgroundImage !== "none";
       const istVerlauf = hatBild && /gradient\(/i.test(stil.backgroundImage);
-      if (!hatBild || istVerlauf) {
-        let rgb = leseFarbe(stil.backgroundColor);
-        if ((!rgb || farbeIstDurchsichtig(stil.backgroundColor)) && istVerlauf) {
-          const treffer = String(stil.backgroundImage).match(/(?:rgba?\([^)]+\)|#[0-9a-f]{3,8})/i);
-          rgb = treffer ? leseFarbe(treffer[0]) : null;
-        }
-        if (rgb && farbHelligkeit(rgb) >= 0.5) {
-          const kasten = element.getBoundingClientRect();
-          // Nur kompakte Bedienelemente behalten viel Farbe (Vorlagen-Knoepfe,
-          // Chips). Tabellenzellen und grosse Flaechen werden richtig dunkel.
-          const klein =
-            kasten.width * kasten.height < 8000 &&
-            ["BUTTON", "A", "LABEL", "SPAN", "INPUT", "SELECT", "STRONG", "B"].includes(element.tagName);
-          setzeDunkelWert(element, "background-color", rgbCss(dunkleVariante(rgb, theme, klein)));
-          if (istVerlauf) setzeDunkelWert(element, "background-image", "none");
+
+      // Grundsatz: entscheidend ist die Farbe, nicht das Bild. Vorher wurden
+      // ALLE Elemente mit background-image uebersprungen - Znuny farbt seine
+      // Artikelzeilen aber mit 1px-Bildchen ein, deshalb blieben sie hell.
+      // Fotos haben keine deckende Hintergrundfarbe und bleiben so unberuehrt.
+      // Wichtig: Ein durchsichtiger Hintergrund ist KEINE Farbe. Vorher wurde
+      // rgba(0,0,0,0) als Schwarz gelesen - solche Flaechen galten damit als
+      // dunkel und blieben hell stehen (Artikelzeilen mit Bildhintergrund).
+      let rgb = farbeIstDurchsichtig(stil.backgroundColor) ? null : leseFarbe(stil.backgroundColor);
+      if (!rgb && istVerlauf) {
+        const treffer = String(stil.backgroundImage).match(/(?:rgba?\([^)]+\)|#[0-9a-f]{3,8})/i);
+        rgb = treffer ? leseFarbe(treffer[0]) : null;
+      }
+      // Manche Zeilen sind nur ueber ein Hintergrundbild hell (1px-Verlauf als
+      // PNG) und haben keine eigene Farbe. Tabellenzeilen werden dann auf die
+      // Themenflaeche gesetzt - Logos und Symbole bleiben unberuehrt, weil sie
+      // keine Zeilen oder Zellen sind.
+      if (!rgb && hatBild && !istVerlauf) {
+        const tag = element.tagName;
+        const istZeile =
+          tag === "TR" ||
+          tag === "TD" ||
+          tag === "TH" ||
+          /(?:^|\s)(?:Overview|Row|Even|Odd|Table)\b/i.test(String(element.className || ""));
+        if (istZeile) {
+          setzeDunkelWert(element, "background-image", "none");
+          setzeDunkelWert(element, "background-color", farben.surface);
           element.setAttribute("data-zh-dark-tint", "1");
           anzahl += 1;
         }
+      }
+
+      if (rgb && farbHelligkeit(rgb) >= 0.5) {
+        const kasten = element.getBoundingClientRect();
+        // Nur kompakte Bedienelemente behalten viel Farbe (Vorlagen-Knoepfe,
+        // Chips). Tabellenzellen und grosse Flaechen werden richtig dunkel.
+        const klein =
+          kasten.width * kasten.height < 8000 &&
+          ["BUTTON", "A", "LABEL", "SPAN", "INPUT", "SELECT", "STRONG", "B"].includes(element.tagName);
+        setzeDunkelWert(element, "background-color", rgbCss(dunkleVariante(rgb, theme, klein)));
+        if (istVerlauf) setzeDunkelWert(element, "background-image", "none");
+        element.setAttribute("data-zh-dark-tint", "1");
+        anzahl += 1;
       }
 
       if (parseFloat(stil.borderTopWidth) > 0) {

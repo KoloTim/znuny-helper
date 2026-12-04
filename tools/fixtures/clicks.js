@@ -726,6 +726,27 @@ const szenarien = [
 
       await w.pruefe("Dunkelmodus ist aktiv", mess.dunkelAktiv === true, mess.zustand);
       await w.pruefe("color-scheme ist dunkel", mess.schema === "dark", mess.schema);
+
+      // Zeile, die nur ueber ein Hintergrundbild hell ist (Znuny-Artikelzeilen).
+      const bildzeile = JSON.parse(
+        await w.evalJs(`(() => {
+          const zeile = document.getElementById("zh-test-bildzeile");
+          if (!zeile) return JSON.stringify({ fehlt: true });
+          const stil = getComputedStyle(zeile);
+          return JSON.stringify({
+            bild: stil.backgroundImage,
+            grund: stil.backgroundColor
+          });
+        })()`)
+      );
+      await w.pruefe("Bildzeile gefunden", bildzeile.fehlt !== true, bildzeile.fehlt ? "fehlt" : "ok");
+      await w.pruefe("Bildzeile: Hintergrundbild entfernt", bildzeile.bild === "none", bildzeile.bild);
+      const bildTeile = (bildzeile.grund || "").match(/\d+/g) || [];
+      await w.pruefe(
+        "Bildzeile ist dunkel",
+        bildTeile.length >= 3 && bildTeile.slice(0, 3).every((teil) => Number(teil) < 70),
+        bildzeile.grund
+      );
       await w.pruefe(
         "Seitenhintergrund ist dunkel",
         Boolean(mess.koerperGrund) && mess.koerperGrund.every((teil) => teil < 60),
