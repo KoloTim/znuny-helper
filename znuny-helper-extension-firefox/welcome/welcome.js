@@ -9,6 +9,15 @@
 
   const releases = [
     {
+      version: "1.12.0",
+      items: [
+        "Fünf Farbschemata für den Dunkelmodus: Dunkles Blau, Dunkles Grau, OLED-Schwarz, Braun/Orange und Grün.",
+        "Weiße Flächen sind weg: Jede helle Fläche wird in eine dunkle Variante mit gleichem Farbton umgerechnet – eine gelbe Statuszelle bleibt gelblich, wird aber dunkel.",
+        "Auch helle Rahmen, dunkle Schrift auf dunklem Grund und Diagramme werden mitbehandelt.",
+        "Beim Ausschalten wird alles exakt zurückgesetzt."
+      ]
+    },
+    {
       version: "1.11.0",
       items: [
         "Neuer Dunkelmodus im Popup unter „Darstellung“: Aus, „Wie das System“ oder immer an – umschaltbar ohne Neuladen.",

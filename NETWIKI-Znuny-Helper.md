@@ -21,7 +21,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 | Punkt | Beschreibung |
 | --- | --- |
-| Aktuelle Version | 1.11.0 (Stand: 04.12.2026) |
+| Aktuelle Version | 1.12.0 (Stand: 04.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | `https://otrs.staff.hsrw/otrs/index.pl*` und `https://otrs.staff.hsrw/otrs/customer.pl*` (Kundenportal) |
@@ -271,6 +271,28 @@ Manuelle Anpassungen bleiben lokal gespeichert.
 Zu Tickets können lokale Notizen ergänzt werden. Diese Notizen werden im Browser gespeichert und sind nicht Teil des offiziellen Tickets.
 
 Wichtig: Lokale Notizen sind nicht für andere Personen sichtbar und ersetzen keine interne Notiz im Znuny-Ticket.
+
+### Farbschemata
+
+Fünf Schemata zur Auswahl (Popup, Feld **Farbschema**): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (echtes `#000000`), **Braun/Orange** (warm) und **Grün**. Ein Wechsel wirkt sofort ohne Neuladen.
+
+Alle Schemata sind auf Kontrast geprüft – der Regressionstest rechnet für jedes Schema nach und verlangt:
+
+| Prüfung | Vorgabe | Ergebnis (Blau … Grün) |
+| --- | --- | --- |
+| Text auf Karte | mind. 7:1 | 13,7 bis 14,4 |
+| Text auf Seitenfläche | mind. 7:1 | 14,9 bis 15,8 |
+| Links auf Karte | mind. 4,5:1 | 8,0 bis 9,8 |
+| gedämpfter Text auf Karte | mind. 4,5:1 | 7,5 bis 8,4 |
+
+### Was mit hellen Flächen passiert
+
+Statt weiße Kästen zu ignorieren, rechnet der Reparaturdurchlauf **jede** hell gebliebene Fläche in eine dunkle Variante **mit demselben Farbton** um: Aus hellgrün wird dunkelgrün, aus hellgelb dunkelgelb. Dadurch bleibt die Farbkodierung (Priorität, Status, Warnhinweise) erkennbar, und es bleibt kein weißer Kasten stehen. Zusätzlich:
+
+- **Helle Rahmen** werden abgedunkelt.
+- **Dunkle Schrift** auf dunklem Grund wird hell gesetzt; farbige Schrift (Warnungen) wird aufgehellt, statt sie zu verlieren.
+- **Diagramme** (Canvas) werden umgedreht – Fotos und Logos bleiben unberührt.
+- Beim Abschalten werden alle geänderten Werte **exakt zurückgesetzt**.
 
 ## Kundenportal (customer.pl)
 

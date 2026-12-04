@@ -24,10 +24,12 @@
     christmasMode: true,
     minigames: true,
     pacmanDifficulty: "normal",
-    darkMode: "aus"
+    darkMode: "aus",
+    darkTheme: "blau"
   };
 
   const DARK_MODI = ["aus", "system", "an"];
+  const DARK_THEMEN = ["blau", "grau", "oled", "braun", "gruen"];
 
   const PACMAN_STUFEN = ["leicht", "normal", "schwer"];
 
@@ -133,7 +135,12 @@
     settings.pendingDateDefaultDays = parsePendingDefaultDays(pendingDefaultInput.value);
     settings.pacmanDifficulty = lesePacmanStufe(form.elements.pacmanDifficulty?.value);
     settings.darkMode = leseDarkModus(form.elements.darkMode?.value);
+    settings.darkTheme = leseDarkTheme(form.elements.darkTheme?.value);
     return settings;
+  }
+
+  function leseDarkTheme(wert) {
+    return DARK_THEMEN.includes(wert) ? wert : DEFAULT_SETTINGS.darkTheme;
   }
 
   function leseDarkModus(wert) {
@@ -149,6 +156,7 @@
       if (key === "pendingDatePresets" || key === "pendingDateDefaultDays") return;
       if (key === "pacmanDifficulty") return;
       if (key === "darkMode") return;
+      if (key === "darkTheme") return;
       if (form.elements[key]) {
         form.elements[key].checked = Boolean(value);
       }
@@ -160,6 +168,10 @@
 
     if (form.elements.darkMode) {
       form.elements.darkMode.value = leseDarkModus(settings.darkMode);
+    }
+
+    if (form.elements.darkTheme) {
+      form.elements.darkTheme.value = leseDarkTheme(settings.darkTheme);
     }
 
     const presets = Array.isArray(settings.pendingDatePresets) && settings.pendingDatePresets.length

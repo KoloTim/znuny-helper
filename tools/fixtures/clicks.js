@@ -45,6 +45,18 @@ const DUNKEL_MESSUNG = `(() => {
     const h = Math.max(x, y), d = Math.min(x, y);
     return (h + 0.05) / (d + 0.05);
   };
+  const farbton = (r) => {
+    if (!r) return -1;
+    const [rr, gg, bb] = r.map((v) => v / 255);
+    const max = Math.max(rr, gg, bb), min = Math.min(rr, gg, bb);
+    if (max === min) return -1;
+    const d = max - min;
+    let h;
+    if (max === rr) h = (gg - bb) / d + (gg < bb ? 6 : 0);
+    else if (max === gg) h = (bb - rr) / d + 2;
+    else h = (rr - gg) / d + 4;
+    return Math.round(h * 60);
+  };
   const flaeche = (el) => { const r = el.getBoundingClientRect(); return r.width * r.height; };
   const grund = (el) => {
     let n = el;
@@ -57,19 +69,22 @@ const DUNKEL_MESSUNG = `(() => {
     return rgb(getComputedStyle(document.body).backgroundColor) || [20, 22, 28];
   };
 
+  // Jede sichtbare Flaeche, die noch hell ist - unabhaengig von der Groesse.
   const helle = [];
-  for (const el of document.querySelectorAll("div,section,table,form,ul,li,p,td,th,header,footer,main,aside")) {
-    if (flaeche(el) < 15000) continue;
+  for (const el of document.querySelectorAll("*")) {
+    if (el.closest("#zh-christmas, #zh-pacman, #zh-pinball, #zh-quick-reply")) continue;
+    if (["IMG", "CANVAS", "svg", "SVG", "PATH"].includes(el.tagName.toUpperCase())) continue;
+    if (flaeche(el) < 1200) continue;
     const st = getComputedStyle(el);
-    if (st.backgroundImage !== "none") continue;
+    if (st.visibility === "hidden" || st.display === "none" || Number(st.opacity) < 0.3) continue;
     const c = rgb(st.backgroundColor);
     if (!c || alpha(st.backgroundColor) < 0.5) continue;
-    if (lum(c) < 0.55) continue;
-    if (Math.max(...c) - Math.min(...c) > 28) continue;
-    helle.push(el.tagName + (el.className ? "." + String(el.className).split(" ")[0] : ""));
+    if (lum(c) < 0.5) continue;
+    helle.push(el.tagName + (el.className ? "." + String(el.className).split(" ")[0] : "") + " " + JSON.stringify(c));
   }
 
   let geprueft = 0, schlecht = 0, min = 99;
+  const schlechteListe = [];
   for (const el of document.querySelectorAll("p,span,a,td,th,li,h1,h2,h3,h4,label,strong,b,small")) {
     if (!el.textContent || !el.textContent.trim()) continue;
     const r = el.getBoundingClientRect();
@@ -80,10 +95,19 @@ const DUNKEL_MESSUNG = `(() => {
     if (!fg) continue;
     const k = kontrast(fg, grund(el));
     geprueft += 1;
-    if (k < 3) schlecht += 1;
+    if (k < 3) {
+      schlecht += 1;
+      if (schlechteListe.length < 5) schlechteListe.push(el.tagName + " " + Math.round(k * 10) / 10 + ":1");
+    }
     if (k < min) min = k;
-    if (geprueft > 600) break;
+    if (geprueft > 800) break;
   }
+
+  // Statuszelle: eigene Farbe im Fixture - muss dunkel und im Farbton gleich bleiben.
+  const zelle = [...document.querySelectorAll("table.Overview tbody td")].find(
+    (td) => td.getAttribute("style") && td.getAttribute("style").includes("background")
+  );
+  const zelleFarbe = zelle ? rgb(getComputedStyle(zelle).backgroundColor) : null;
 
   const koerperStil = getComputedStyle(document.body);
   return JSON.stringify({
@@ -93,11 +117,15 @@ const DUNKEL_MESSUNG = `(() => {
     koerperGrund: rgb(koerperStil.backgroundColor),
     koerperFarbe: rgb(koerperStil.color),
     koerperKontrast: Math.round(kontrast(rgb(koerperStil.color), rgb(koerperStil.backgroundColor)) * 10) / 10,
-    helle: helle.slice(0, 8),
+    helle: helle.slice(0, 6),
     helleAnzahl: helle.length,
     geprueft,
     schlecht,
-    minKontrast: Math.round(min * 10) / 10
+    schlechteListe,
+    minKontrast: Math.round(min * 10) / 10,
+    zelleFarbe,
+    zelleHelligkeit: Math.round(lum(zelleFarbe) * 100) / 100,
+    zelleFarbton: farbton(zelleFarbe)
   });
 })()`;
 
@@ -726,21 +754,57 @@ const szenarien = [
         `${mess.minKontrast}:1`
       );
 
-      // Farbkodierung ist Information: Die Statuszelle im Fixture hat eine
-      // eigene helle Farbe. Sie muss erhalten bleiben - im Dunkelmodus wird nur
-      // die Flaeche dunkel, nicht die Bedeutung.
-      const zellfarbe = await w.evalJs(
-        `(() => {
-          const td = [...document.querySelectorAll("table.Overview tbody tr td")]
-            .find((zelle) => zelle.style && zelle.style.backgroundColor);
-          return td ? getComputedStyle(td).backgroundColor : "(keine)";
-        })()`
+      // Farbkodierung ist Information: Die Statuszelle im Fixture ist hellgrün.
+      // Sie darf nicht weiß bleiben, aber auch nicht ihre Bedeutung verlieren –
+      // also dunkel und im gleichen Farbton.
+      await w.pruefe(
+        "Statuszelle ist dunkel geworden",
+        mess.zelleHelligkeit >= 0 && mess.zelleHelligkeit < 0.25,
+        `Helligkeit ${mess.zelleHelligkeit}`
       );
       await w.pruefe(
-        "Statusfarbe bleibt erhalten",
-        zellfarbe === "rgb(233, 242, 201)",
-        zellfarbe
+        "Statuszelle behält ihren Farbton (grünlich)",
+        mess.zelleFarbton >= 50 && mess.zelleFarbton <= 110,
+        `Farbton ${mess.zelleFarbton}°`
       );
+    },
+  },
+
+  {
+    name: "dunkelmodus-feste-tickets",
+    seite: "agent-feste-tickets",
+    beschreibung: "Dunkelmodus auf einer Liste mit Werkzeugleiste (Beispielbild)",
+    einstellungen: { darkMode: "an", darkTheme: "blau" },
+    schritte: async (w) => {
+      await w.warte(900);
+      const mess = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
+      await w.pruefe("Dunkelmodus aktiv", mess.dunkelAktiv === true, mess.zustand);
+      await w.pruefe("Keine hellen Flächen", mess.helleAnzahl === 0, String(mess.helleAnzahl));
+      await w.pruefe("Kein unleserlicher Text", mess.schlecht === 0, `${mess.schlecht}/${mess.geprueft}`);
+      await w.pruefe("Kontrast über 7:1", mess.koerperKontrast >= 7, `${mess.koerperKontrast}:1`);
+    },
+  },
+
+  {
+    name: "dunkelmodus-thema",
+    seite: "agent-uebersicht",
+    beschreibung: "OLED-Schwarz ist wirklich schwarz, Grün bleibt dunkel und lesbar",
+    einstellungen: { darkMode: "an", darkTheme: "oled" },
+    schritte: async (w) => {
+      await w.warte(900);
+      const oled = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
+      await w.pruefe(
+        "OLED: Seitenhintergrund ist reines Schwarz",
+        JSON.stringify(oled.koerperGrund) === "[0,0,0]",
+        JSON.stringify(oled.koerperGrund)
+      );
+      await w.pruefe("OLED: Text bleibt lesbar", oled.koerperKontrast >= 7, `${oled.koerperKontrast}:1`);
+      await w.pruefe(
+        "OLED: keine hellen Flächen",
+        oled.helleAnzahl === 0,
+        oled.helleAnzahl ? String(oled.helleAnzahl) : "keine"
+      );
+      await w.pruefe("OLED: Zustand nennt das Schema", oled.zustand.includes("oled"), oled.zustand);
     },
   },
 

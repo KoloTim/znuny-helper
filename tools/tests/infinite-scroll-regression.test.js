@@ -629,7 +629,7 @@ check("Jedes Feld im Popup ist eine bekannte Einstellung",
   htmlNames.filter((name) => !popupKeys.includes(name)), []);
 check("Popup und Content-Script kennen dieselben Einstellungen", popupKeys, contentKeys);
 check("Werte-Einstellungen sind bekannt und haben Felder im Popup",
-  werteKeys.join(","), "darkMode,pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
+  werteKeys.join(","), "darkMode,darkTheme,pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
 check("Dunkelmodus ist ein Auswahlfeld im Popup",
   popupHtml.includes('id="darkMode"') &&
     popupHtml.includes('value="aus"') &&
@@ -1606,6 +1606,9 @@ const dunkelEntscheidung = new Function(
   `${extractDeclaration("sollDunkelSein")}\nreturn sollDunkelSein;`
 )();
 const dunkelFarbe = new Function(`${extractDeclaration("leseFarbe")}\nreturn leseFarbe;`)();
+const dunkelHelligkeit = new Function(
+  `${extractDeclaration("relativeHelligkeit")}\n${extractDeclaration("farbHelligkeit")}\nreturn farbHelligkeit;`
+)();
 const dunkelKontrast = new Function(
   `${extractDeclaration("relativeHelligkeit")}\n${extractDeclaration("farbHelligkeit")}\n${extractDeclaration("farbKontrast")}\nreturn farbKontrast;`
 )();
@@ -1646,22 +1649,33 @@ check("Kontrastwerte sind echt berechnet",
 check("Dunkelmodus: color-scheme wird gesetzt",
   source.includes("color-scheme: dark"),
   true);
-check("Dunkelmodus: keine Farbumkehrung per Filter",
-  !/data-zh-dark[^}]*filter:\s*invert/i.test(source),
+check("Dunkelmodus: keine Farbumkehrung der ganzen Seite",
+  // Nur Diagramme (Canvas) werden umgedreht - nie html/body.
+  !/:root\[data-zh-dark\]\s*(html|body)[^{]*\{[^}]*filter:\s*invert/i.test(source) &&
+    !/body\s*\{[^}]*filter:\s*invert/i.test(source),
+  true);
+check("Dunkelmodus: Diagramme werden umgedreht",
+  source.includes(":root[data-zh-dark] canvas {") &&
+    source.includes("filter: invert(1) hue-rotate(180deg) brightness(0.92);"),
   true);
 check("Dunkelmodus: Drucken wird wieder hell",
   source.includes("@media print") && source.includes("color-scheme: light"),
   true);
-check("Dunkelmodus: große graue Flächen werden nachgefärbt",
-  source.includes("function dunkelNachfaerben()") && source.includes("const bunt = Math.max(...rgb) - Math.min(...rgb);"),
+check("Dunkelmodus: helle Flächen werden nachgerechnet",
+  source.includes("function dunkelNachfaerben()") &&
+    source.includes("const neu = dunkleVariante(rgb, theme);"),
   true);
-check("Dunkelmodus: große graue Flächen werden dunkel, farbige bleiben",
-  source.includes("if (gross && bunt <= 28)") &&
-    source.includes('element.setAttribute("data-zh-dark-hell", "1");'),
+check("Dunkelmodus: Abdunklung behält den Farbton",
+  source.includes("function dunkleVariante(rgb, theme)") &&
+    source.includes("function rgbZuHsl(rgb)") &&
+    source.includes("function hslZuRgb(h, s, l)"),
   true);
-check("Dunkelmodus: helle Flächen bekommen dunklen Text",
-  source.includes(":root[data-zh-dark] [data-zh-dark-hell] {") &&
-    source.includes("color: #14161c !important;"),
+check("Dunkelmodus: auch Rahmen werden abgedunkelt",
+  source.includes('setzeDunkelWert(element, "border-color", dunkelThemeFarben(theme).border);'),
+  true);
+check("Dunkelmodus: helle Flächen bekommen hellen Text",
+  source.includes(":root[data-zh-dark] [data-zh-dark-tint] {") &&
+    source.includes("color: var(--zh-dm-text) !important;"),
   true);
 check("Dunkelmodus: Diagnose-Wert kollidiert nicht mit dem Schalter",
   source.includes("dataset.zhDunkel") && !source.includes("dataset.zhDark ="),
@@ -1673,11 +1687,40 @@ check("Dunkelmodus: startet vor dem ersten Bild",
   source.includes("function dunkelFruehAnwenden()") && source.includes("dunkelFruehAnwenden();"),
   true);
 check("Dunkelmodus: eigene Rahmen werden mitgefärbt",
-  source.includes('addStyleToDocument(doc, "zh-dark-style", DUNKEL_CSS)'),
+  source.includes('addStyleToDocument(doc, "zh-dark-style", dunkelCss(thema))'),
   true);
-check("Dunkelmodus: Zustand steht im Diagnosebericht",
-  source.includes("dunkel: {") && source.includes("darkReader: darkReaderAktiv()"),
+check("Dunkelmodus: fünf Farbschemata vorhanden",
+  ["blau", "grau", "oled", "braun", "gruen"].every((name) =>
+    new RegExp(`\\b${name}: \\{\\s*name:`).test(source)
+  ) && source.includes('const DUNKEL_THEMEN_LISTE = ["blau", "grau", "oled", "braun", "gruen"];'),
   true);
+
+// Jedes Farbschema muss die Kontrastvorgaben erfuellen - sonst ist ein Theme
+// unbrauchbar, egal wie gut es aussieht. Gesammelt geprueft, damit ein Fehler
+// alle betroffenen Schemata auf einmal nennt.
+const dunkelThemen = new Function(`${extractDeclaration("DUNKEL_THEMEN")}\nreturn DUNKEL_THEMEN;`)();
+check("Dunkelmodus: alle fünf Schemata sind definiert",
+  Object.keys(dunkelThemen).join(","), "blau,grau,oled,braun,gruen");
+
+{
+  const maengel = [];
+  const werte = [];
+  for (const [name, farben] of Object.entries(dunkelThemen)) {
+    const textFlaeche = dunkelKontrast(dunkelFarbe(farben.text), dunkelFarbe(farben.surface));
+    const textGrund = dunkelKontrast(dunkelFarbe(farben.text), dunkelFarbe(farben.bg));
+    const link = dunkelKontrast(dunkelFarbe(farben.akzent), dunkelFarbe(farben.surface));
+    const leise = dunkelKontrast(dunkelFarbe(farben.textLeise), dunkelFarbe(farben.surface));
+    const grundHell = dunkelHelligkeit(dunkelFarbe(farben.bg));
+    werte.push(`${name}: ${textFlaeche.toFixed(1)}/${textGrund.toFixed(1)}/${link.toFixed(1)}/${leise.toFixed(1)}`);
+    if (textFlaeche < 7) maengel.push(`${name}: Text auf Fläche ${textFlaeche.toFixed(1)}`);
+    if (textGrund < 7) maengel.push(`${name}: Text auf Grund ${textGrund.toFixed(1)}`);
+    if (link < 4.5) maengel.push(`${name}: Links ${link.toFixed(1)}`);
+    if (leise < 4.5) maengel.push(`${name}: gedämpfter Text ${leise.toFixed(1)}`);
+    if (grundHell >= 0.05) maengel.push(`${name}: Grund nicht dunkel (${grundHell.toFixed(3)})`);
+  }
+  check("Alle Farbschemata erfüllen die Kontrastvorgaben", maengel.join(" | "), "");
+  check("Kontrastwerte der Schemata wurden berechnet", werte.length, 5);
+}
 
 check("Pinball: Haenger-Schutz vorhanden",
   source.includes("stillZeit") &&

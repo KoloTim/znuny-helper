@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.12.0] – 2026-12-04
+
+### Fixed
+- **Weiße Flächen im Dunkelmodus.** Der Reparaturdurchlauf fasste nur große, graue Flächen an. Tabellenzeilen mit eigener heller Farbe, kleine Statuszellen, helle Rahmen und Diagramme blieben hell – genau das war auf echten Seiten zu sehen.
+  - Jetzt wird **jede** hell gebliebene Fläche in eine dunkle Variante **mit demselben Farbton** umgerechnet (HSL: Farbton bleibt, Helligkeit sinkt). Aus hellgrün wird dunkelgrün, aus hellgelb dunkelgelb – die Farbkodierung von Priorität, Status und Warnungen bleibt damit ablesbar.
+  - **Helle Rahmen** werden mit abgedunkelt.
+  - **Dunkle Schrift auf dunklem Grund** wird hell gesetzt (graue Hinweise wie „1-3 von 3"), **farbige Schrift** wird aufgehellt statt gelöscht.
+  - **Diagramme** (Canvas) werden umgedreht; Fotos und Logos bleiben unberührt.
+  - Beim Abschalten werden alle geänderten Werte **exakt** zurückgesetzt (Map mit den Originalwerten statt Attribut-Raten).
+  - Ein Themenwechsel rechnet die Flächen neu, statt alte Farben stehen zu lassen.
+
+### Added
+- **Fünf Farbschemata** (Popup → *Darstellung* → *Farbschema*): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (`#000000`), **Braun/Orange** und **Grün**. Wechsel wirkt sofort; das zuletzt gewählte Schema wird für den flackerfreien Start gemerkt.
+- **Kontrastprüfung für alle Schemata:** Der Regressionstest rechnet für jedes Schema Text/Fläche, Text/Grund, Links und gedämpften Text nach (Vorgaben: 7:1 / 7:1 / 4,5:1 / 4,5:1). Ergebnis: 13,7–14,4 · 14,9–15,8 · 8,0–9,8 · 7,5–8,4.
+- **Tests erweitert:** `dunkelmodus-an` prüft zusätzlich, dass die Statuszelle dunkel wird **und ihren Farbton behält** (Helligkeit 0,07, Farbton 73°). Neu: `dunkelmodus-feste-tickets` (Liste mit Werkzeugleiste, Beispielbild) und `dunkelmodus-thema` (OLED ist reines Schwarz, Kontrast 18,4:1). Die Messung zählt jetzt **jede** helle Fläche ab 1.200 px², nicht nur große.
+
 ## [1.11.0] – 2026-12-04
 
 ### Added

@@ -22,7 +22,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 ===== Technische Grundlage =====
 
 ^ Punkt ^ Beschreibung ^
-| Aktuelle Version | 1.11.0 (Stand: 04.12.2026) |
+| Aktuelle Version | 1.12.0 (Stand: 04.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | ''%%https://otrs.staff.hsrw/otrs/index.pl*%%'' und ''%%https://otrs.staff.hsrw/otrs/customer.pl*%%'' (Kundenportal) |
@@ -283,6 +283,21 @@ Zu Tickets können lokale Notizen ergänzt werden. Diese Notizen werden im Brows
 <note warning>
 Lokale Notizen sind nicht für andere Personen sichtbar und ersetzen keine interne Notiz im Znuny-Ticket.
 </note>
+
+===== Farbschemata =====
+
+Fünf Schemata zur Auswahl (Popup, Feld **Farbschema**): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (echtes ''#000000''), **Braun/Orange** (warm) und **Grün**. Ein Wechsel wirkt sofort ohne Neuladen.
+
+Alle Schemata sind auf Kontrast geprüft – der Regressionstest rechnet für jedes Schema nach und verlangt: Text auf Karte mindestens 7:1, Text auf Seitenfläche mindestens 7:1, Links mindestens 4,5:1, gedämpfter Text mindestens 4,5:1.
+
+===== Helle Flächen =====
+
+Statt weiße Kästen zu ignorieren, rechnet der Reparaturdurchlauf **jede** hell gebliebene Fläche in eine dunkle Variante **mit demselben Farbton** um: Aus hellgrün wird dunkelgrün, aus hellgelb dunkelgelb. Dadurch bleibt die Farbkodierung (Priorität, Status, Warnhinweise) erkennbar, und es bleibt kein weißer Kasten stehen.
+
+  * **Helle Rahmen** werden abgedunkelt.
+  * **Dunkle Schrift** auf dunklem Grund wird hell gesetzt; farbige Schrift (Warnungen) wird aufgehellt.
+  * **Diagramme** (Canvas) werden umgedreht – Fotos und Logos bleiben unberührt.
+  * Beim Abschalten werden alle geänderten Werte exakt zurückgesetzt.
 
 ===== Kundenportal (customer.pl) =====
 
