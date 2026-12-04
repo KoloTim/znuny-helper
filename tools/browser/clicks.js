@@ -302,6 +302,13 @@ function macheWerkzeuge(connection, page, optionen) {
       throw new Error(`Unbekannte Pinball-Aktion: ${aktion}`);
     },
 
+    /** Systemeinstellungen zur Laufzeit nachstellen (z. B. prefers-color-scheme). */
+    async emuMedien(werte) {
+      const features = Object.entries(werte).map(([name, value]) => ({ name, value }));
+      await connection.send("Emulation.setEmulatedMedia", { features }, page.sessionId);
+      await schlafe(150);
+    },
+
     /** Maus nur bewegen (ohne Klick) - fuer Effekte, die am Zeiger haengen. */    async bewegeMaus(x, y) {
       await connection.send(
         "Input.dispatchMouseEvent",

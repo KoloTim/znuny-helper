@@ -629,7 +629,13 @@ check("Jedes Feld im Popup ist eine bekannte Einstellung",
   htmlNames.filter((name) => !popupKeys.includes(name)), []);
 check("Popup und Content-Script kennen dieselben Einstellungen", popupKeys, contentKeys);
 check("Werte-Einstellungen sind bekannt und haben Felder im Popup",
-  werteKeys.join(","), "pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
+  werteKeys.join(","), "darkMode,pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
+check("Dunkelmodus ist ein Auswahlfeld im Popup",
+  popupHtml.includes('id="darkMode"') &&
+    popupHtml.includes('value="aus"') &&
+    popupHtml.includes('value="system"') &&
+    popupHtml.includes('value="an"'),
+  true);
 check("Schwierigkeit als Auswahlfeld im Popup",
   popupHtml.includes('id="pacmanDifficulty"') &&
     popupHtml.includes('value="leicht"') &&
@@ -1593,6 +1599,84 @@ check("Keine erfundene Seite ohne weiteren Pager",
   true);
 check("Aktuelle Seite kommt beim Pager-Check vom Aufrufer",
   source.includes("currentPageOverride > 0 ? currentPageOverride : getPaginationPageNumber(doc, window.location.href)"),
+  true);
+
+/* ---------- Dunkelmodus ---------- */
+const dunkelEntscheidung = new Function(
+  `${extractDeclaration("sollDunkelSein")}\nreturn sollDunkelSein;`
+)();
+const dunkelFarbe = new Function(`${extractDeclaration("leseFarbe")}\nreturn leseFarbe;`)();
+const dunkelKontrast = new Function(
+  `${extractDeclaration("relativeHelligkeit")}\n${extractDeclaration("farbHelligkeit")}\n${extractDeclaration("farbKontrast")}\nreturn farbKontrast;`
+)();
+
+check("Dunkelmodus: 'an' dunkelt immer", dunkelEntscheidung("an", false), true);
+check("Dunkelmodus: 'an' auch bei hellem System", dunkelEntscheidung("an", true), true);
+check("Dunkelmodus: 'system' folgt dunklem System", dunkelEntscheidung("system", true), true);
+check("Dunkelmodus: 'system' bleibt hell bei hellem System", dunkelEntscheidung("system", false), false);
+check("Dunkelmodus: 'aus' bleibt hell", dunkelEntscheidung("aus", true), false);
+check("Dunkelmodus: unbekannter Wert bleibt hell", dunkelEntscheidung("quatsch", true), false);
+
+check("Farbwerte: Kurz-Hex", JSON.stringify(dunkelFarbe("#abc")), "[170,187,204]");
+check("Farbwerte: langes Hex", JSON.stringify(dunkelFarbe("#14161c")), "[20,22,28]");
+check("Farbwerte: rgb()", JSON.stringify(dunkelFarbe("rgb(20, 22, 28)")), "[20,22,28]");
+check("Farbwerte: Unsinn ergibt null", dunkelFarbe("hübsch"), null);
+
+// Kontrast der Palette (WCAG: Text 4,5:1, hier bewusst 7:1 angestrebt).
+const dm = {
+  bg: dunkelFarbe("#14161c"),
+  surface: dunkelFarbe("#1b1e26"),
+  input: dunkelFarbe("#10121a"),
+  text: dunkelFarbe("#e6e9f0"),
+  textLeise: dunkelFarbe("#a8b0c0"),
+  akzent: dunkelFarbe("#8ab4ff"),
+  akzentHell: dunkelFarbe("#b7d1ff")
+};
+check("Schwarz auf Weiss ergibt 21:1", Math.round(dunkelKontrast([0, 0, 0], [255, 255, 255])), 21);
+check("Text auf Seitenfläche über 7:1", dunkelKontrast(dm.text, dm.bg) >= 7, true);
+check("Text auf Karte über 7:1", dunkelKontrast(dm.text, dm.surface) >= 7, true);
+check("Text auf Eingabefeld über 7:1", dunkelKontrast(dm.text, dm.input) >= 7, true);
+check("Gedämpfter Text über 4,5:1", dunkelKontrast(dm.textLeise, dm.surface) >= 4.5, true);
+check("Links über 4,5:1", dunkelKontrast(dm.akzent, dm.surface) >= 4.5, true);
+check("Link-Hover über 4,5:1", dunkelKontrast(dm.akzentHell, dm.surface) >= 7, true);
+check("Kontrastwerte sind echt berechnet",
+  dunkelKontrast(dm.akzent, dm.akzent) === 1,
+  true);
+
+check("Dunkelmodus: color-scheme wird gesetzt",
+  source.includes("color-scheme: dark"),
+  true);
+check("Dunkelmodus: keine Farbumkehrung per Filter",
+  !/data-zh-dark[^}]*filter:\s*invert/i.test(source),
+  true);
+check("Dunkelmodus: Drucken wird wieder hell",
+  source.includes("@media print") && source.includes("color-scheme: light"),
+  true);
+check("Dunkelmodus: große graue Flächen werden nachgefärbt",
+  source.includes("function dunkelNachfaerben()") && source.includes("const bunt = Math.max(...rgb) - Math.min(...rgb);"),
+  true);
+check("Dunkelmodus: große graue Flächen werden dunkel, farbige bleiben",
+  source.includes("if (gross && bunt <= 28)") &&
+    source.includes('element.setAttribute("data-zh-dark-hell", "1");'),
+  true);
+check("Dunkelmodus: helle Flächen bekommen dunklen Text",
+  source.includes(":root[data-zh-dark] [data-zh-dark-hell] {") &&
+    source.includes("color: #14161c !important;"),
+  true);
+check("Dunkelmodus: Diagnose-Wert kollidiert nicht mit dem Schalter",
+  source.includes("dataset.zhDunkel") && !source.includes("dataset.zhDark ="),
+  true);
+check("Dunkelmodus: hält sich bei Dark Reader zurück",
+  source.includes('if (dunkel && darkReaderAktiv()) {') && source.includes('disableDarkMode("darkreader")'),
+  true);
+check("Dunkelmodus: startet vor dem ersten Bild",
+  source.includes("function dunkelFruehAnwenden()") && source.includes("dunkelFruehAnwenden();"),
+  true);
+check("Dunkelmodus: eigene Rahmen werden mitgefärbt",
+  source.includes('addStyleToDocument(doc, "zh-dark-style", DUNKEL_CSS)'),
+  true);
+check("Dunkelmodus: Zustand steht im Diagnosebericht",
+  source.includes("dunkel: {") && source.includes("darkReader: darkReaderAktiv()"),
   true);
 
 check("Pinball: Haenger-Schutz vorhanden",

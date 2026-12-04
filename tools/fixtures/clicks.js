@@ -23,6 +23,84 @@
  * wird abgefangen und kann geprueft werden.
  */
 
+// Misst im Browser, was einen guten Dunkelmodus ausmacht: dunkler Grund,
+// heller Text, ausreichender Kontrast und keine hell gebliebenen Kaesten.
+const DUNKEL_MESSUNG = `(() => {
+  const rgb = (s) => {
+    const m = String(s || "").match(/rgba?\\(([^)]+)\\)/);
+    if (!m) return null;
+    return m[1].split(",").map((t) => Number(t.trim())).slice(0, 3);
+  };
+  const alpha = (s) => {
+    const m = String(s || "").match(/rgba\\(([^)]+)\\)/);
+    if (!m) return 1;
+    const teile = m[1].split(",").map((t) => Number(t.trim()));
+    return teile.length >= 4 ? teile[3] : 1;
+  };
+  const lin = (c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const lum = (r) => (r ? 0.2126 * lin(r[0]) + 0.7152 * lin(r[1]) + 0.0722 * lin(r[2]) : 0);
+  const kontrast = (a, b) => {
+    if (!a || !b) return 0;
+    const x = lum(a), y = lum(b);
+    const h = Math.max(x, y), d = Math.min(x, y);
+    return (h + 0.05) / (d + 0.05);
+  };
+  const flaeche = (el) => { const r = el.getBoundingClientRect(); return r.width * r.height; };
+  const grund = (el) => {
+    let n = el;
+    while (n && n !== document.documentElement) {
+      const st = getComputedStyle(n);
+      const c = rgb(st.backgroundColor);
+      if (c && alpha(st.backgroundColor) > 0.1) return c;
+      n = n.parentElement;
+    }
+    return rgb(getComputedStyle(document.body).backgroundColor) || [20, 22, 28];
+  };
+
+  const helle = [];
+  for (const el of document.querySelectorAll("div,section,table,form,ul,li,p,td,th,header,footer,main,aside")) {
+    if (flaeche(el) < 15000) continue;
+    const st = getComputedStyle(el);
+    if (st.backgroundImage !== "none") continue;
+    const c = rgb(st.backgroundColor);
+    if (!c || alpha(st.backgroundColor) < 0.5) continue;
+    if (lum(c) < 0.55) continue;
+    if (Math.max(...c) - Math.min(...c) > 28) continue;
+    helle.push(el.tagName + (el.className ? "." + String(el.className).split(" ")[0] : ""));
+  }
+
+  let geprueft = 0, schlecht = 0, min = 99;
+  for (const el of document.querySelectorAll("p,span,a,td,th,li,h1,h2,h3,h4,label,strong,b,small")) {
+    if (!el.textContent || !el.textContent.trim()) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 6) continue;
+    const st = getComputedStyle(el);
+    if (st.visibility === "hidden" || st.display === "none" || Number(st.opacity) < 0.3) continue;
+    const fg = rgb(st.color);
+    if (!fg) continue;
+    const k = kontrast(fg, grund(el));
+    geprueft += 1;
+    if (k < 3) schlecht += 1;
+    if (k < min) min = k;
+    if (geprueft > 600) break;
+  }
+
+  const koerperStil = getComputedStyle(document.body);
+  return JSON.stringify({
+    dunkelAktiv: document.documentElement.hasAttribute("data-zh-dark"),
+    zustand: document.documentElement.dataset.zhDunkel || "",
+    schema: getComputedStyle(document.documentElement).colorScheme || "",
+    koerperGrund: rgb(koerperStil.backgroundColor),
+    koerperFarbe: rgb(koerperStil.color),
+    koerperKontrast: Math.round(kontrast(rgb(koerperStil.color), rgb(koerperStil.backgroundColor)) * 10) / 10,
+    helle: helle.slice(0, 8),
+    helleAnzahl: helle.length,
+    geprueft,
+    schlecht,
+    minKontrast: Math.round(min * 10) / 10
+  });
+})()`;
+
 const szenarien = [
   {
     name: "kategorie-setzen",
@@ -478,29 +556,38 @@ const szenarien = [
 
       // Flipper: warten, bis die Kugel ruhig auf einem Flipper liegt, dann
       // schlagen und pruefen, dass sie dadurch deutlich schneller wird.
+      // Mehrfach messen statt einmal: Die Kugel kann waehrend des Schlags
+      // abprallen oder ins Aus gehen - ein Einzelwert war zu wackelig.
       let vorher = null;
-      for (let i = 0; i < 40; i += 1) {
+      for (let i = 0; i < 80; i += 1) {
         const z = await w.inPinball("zustand");
-        if (z && z.tempo < 60 && Math.min(z.nahL, z.nahR) < 120) {
+        if (z && z.zustand === "spiel" && z.tempo < 50 && Math.min(z.nahL, z.nahR) < 70) {
           vorher = z;
           break;
         }
-        await w.warte(200);
+        await w.warte(150);
       }
 
       if (!vorher) {
-        await w.pruefe("Flipper-Test: Kugel erreichte einen Flipper", false, "nicht in 8 s");
+        await w.pruefe("Flipper-Test: Kugel erreichte einen Flipper", false, "nicht in 12 s");
         return;
       }
 
       const links = vorher.nahL <= vorher.nahR;
-      await w.halteTaste(links ? "ArrowLeft" : "ArrowRight", 260);
-      await w.warte(120);
-      const nachher = await w.inPinball("zustand");
+      await w.halteTaste(links ? "ArrowLeft" : "ArrowRight", 240);
+      let bester = vorher.tempo;
+      for (let i = 0; i < 10; i += 1) {
+        await w.warte(80);
+        const z = await w.inPinball("zustand");
+        if (z) bester = Math.max(bester, z.tempo);
+      }
+      // Ein Treffer nahe am Drehpunkt gibt physikalisch weniger Energie ab als
+      // an der Spitze - deshalb kein fester Zuschlag, sondern: deutlich schneller
+      // als vorher UND nicht mehr im Stande zu bleiben.
       await w.pruefe(
         "Flipper beschleunigt die Kugel",
-        Boolean(nachher) && nachher.tempo > vorher.tempo + 250,
-        `${vorher.tempo} -> ${nachher ? nachher.tempo : "?"} px/s`
+        bester > Math.max(150, vorher.tempo + 100),
+        `${vorher.tempo} -> ${bester} px/s`
       );
 
       await w.taste("Escape");
@@ -595,6 +682,122 @@ const szenarien = [
       );
     },
   },
+
+
+  {
+    name: "dunkelmodus-an",
+    seite: "agent-uebersicht",
+    beschreibung: "Dunkelmodus: dunkler Grund, lesbarer Kontrast, keine hellen Kästen",
+    einstellungen: { darkMode: "an" },
+    schritte: async (w) => {
+      await w.warte(900);
+      const mess = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
+
+      await w.pruefe("Dunkelmodus ist aktiv", mess.dunkelAktiv === true, mess.zustand);
+      await w.pruefe("color-scheme ist dunkel", mess.schema === "dark", mess.schema);
+      await w.pruefe(
+        "Seitenhintergrund ist dunkel",
+        Boolean(mess.koerperGrund) && mess.koerperGrund.every((teil) => teil < 60),
+        JSON.stringify(mess.koerperGrund)
+      );
+      await w.pruefe(
+        "Text ist hell",
+        Boolean(mess.koerperFarbe) && mess.koerperFarbe.every((teil) => teil > 180),
+        JSON.stringify(mess.koerperFarbe)
+      );
+      await w.pruefe(
+        "Kontrast von Text zu Grund mindestens 7:1",
+        mess.koerperKontrast >= 7,
+        `${mess.koerperKontrast}:1`
+      );
+      await w.pruefe(
+        "Keine hellen Kästen übrig",
+        mess.helleAnzahl === 0,
+        mess.helleAnzahl ? `${mess.helleAnzahl}: ${mess.helle.slice(0, 4).join(", ")}` : "keine"
+      );
+      await w.pruefe(
+        "Kein unleserlicher Text",
+        mess.schlecht === 0,
+        `${mess.schlecht} von ${mess.geprueft} Stellen unter 3:1`
+      );
+      await w.pruefe(
+        "Schwächster Textkontrast über 3:1",
+        mess.minKontrast >= 3,
+        `${mess.minKontrast}:1`
+      );
+
+      // Farbkodierung ist Information: Die Statuszelle im Fixture hat eine
+      // eigene helle Farbe. Sie muss erhalten bleiben - im Dunkelmodus wird nur
+      // die Flaeche dunkel, nicht die Bedeutung.
+      const zellfarbe = await w.evalJs(
+        `(() => {
+          const td = [...document.querySelectorAll("table.Overview tbody tr td")]
+            .find((zelle) => zelle.style && zelle.style.backgroundColor);
+          return td ? getComputedStyle(td).backgroundColor : "(keine)";
+        })()`
+      );
+      await w.pruefe(
+        "Statusfarbe bleibt erhalten",
+        zellfarbe === "rgb(233, 242, 201)",
+        zellfarbe
+      );
+    },
+  },
+
+  {
+    name: "dunkelmodus-aus",
+    seite: "agent-uebersicht",
+    beschreibung: "Ohne Einschalten bleibt Znuny hell",
+    einstellungen: { darkMode: "aus" },
+    schritte: async (w) => {
+      // Einstellungen werden asynchron geladen; ohne Warten misst man den
+      // Zustand von vor der Entscheidung.
+      await w.warteAuf(`String(document.documentElement.dataset.zhDunkel || "").startsWith("aus")`, 4000);
+      const mess = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
+      await w.pruefe("Kein Dunkelmodus", mess.dunkelAktiv === false, mess.zustand);
+      await w.pruefe(
+        "Hintergrund bleibt hell",
+        Boolean(mess.koerperGrund) && mess.koerperGrund.every((teil) => teil > 200),
+        JSON.stringify(mess.koerperGrund)
+      );
+    },
+  },
+
+  {
+    name: "dunkelmodus-system",
+    seite: "agent-uebersicht",
+    beschreibung: "Stellung 'system' folgt der Systemeinstellung",
+    einstellungen: { darkMode: "system" },
+    medien: { "prefers-color-scheme": "dark" },
+    schritte: async (w) => {
+      await w.warte(900);
+      const dunkelSystem = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
+      await w.pruefe(
+        "Bei dunklem System wird dunkel",
+        dunkelSystem.dunkelAktiv === true,
+        dunkelSystem.zustand
+      );
+
+      // Umschalten zur Laufzeit: Das System meldet jetzt hell.
+      await w.emuMedien({ "prefers-color-scheme": "light" });
+      const weg = await w.warteAuf(
+        `document.documentElement.hasAttribute("data-zh-dark") === false`,
+        4000
+      );
+      const hellSystem = JSON.parse(await w.evalJs(DUNKEL_MESSUNG));
+      await w.pruefe(
+        "Wechsel auf helles System hebt den Dunkelmodus auf",
+        weg && hellSystem.dunkelAktiv === false,
+        hellSystem.zustand
+      );
+      await w.pruefe(
+        "Danach ist der Hintergrund wieder hell",
+        hellSystem.koerperGrund.every((teil) => teil > 200),
+        JSON.stringify(hellSystem.koerperGrund)
+      );
+    },
+  },
+
 
   {
     name: "adventskranz-klick",

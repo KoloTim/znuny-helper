@@ -24,7 +24,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 ===== Technische Grundlage =====
 
-**Aktuelle Version:** 1.10.3 (Stand: 03.12.2026)
+**Aktuelle Version:** 1.11.0 (Stand: 04.12.2026)
 
 **Typ:** Browser-Erweiterung / WebExtension (Manifest V3)
 
@@ -133,6 +133,8 @@ Bis auf **EB Helper**, **Suchergebnisse im neuen Tab**, **Ton bei neuem Ticket**
 **Weihnachtsmodus** (Saison): Schnee, Girlande, Adventskranz, Tannenbaum, Glitzer – nur vom 1. November bis 25. Dezember; alle 30 Minuten fliegt der Weihnachtsmann vorbei
 
 **Minispiele** (Saison): Pinball (Baum), Pac-Man (Adventskranz), Logo Pong (Profilbild) – einzeln abschaltbar
+
+**Dunkelmodus** (Darstellung): Schaltet die Znuny-Oberfläche dunkel: Aus, „wie das System“ oder immer an. Eigene Palette statt Farbumkehrung, Statusfarben bleiben erhalten, Drucken bleibt hell
 
 **Alle Funktionen** (Einstellungen): Ein Knopf schaltet alles aus und holt den vorherigen Stand zurück
 
@@ -483,6 +485,26 @@ Erkannt werden z. B.:
 Falls der Text nicht automatisch erkannt wird, kann ein Hardwaretext manuell eingefügt werden.
 
 Die endgültige Prüfung und Korrektur der Gerätezeilen erfolgt auf der EB-Seite.
+
+===== Dunkelmodus =====
+
+Im Popup unter **Darstellung** gibt es drei Stellungen: **Aus**, **Wie das System** und **Immer dunkel**. "Wie das System" folgt der Betriebssystem-Einstellung und wechselt zur Laufzeit mit; "Immer dunkel" ignoriert sie.
+
+Technisch ist es **keine Farbumkehrung** (kein `filter: invert`) – die dreht Bilder, Logos und Statusfarben mit und sieht immer falsch aus. Stattdessen:
+
+* **Eigene Palette** über CSS-Variablen: Seitenfläche `#14161c`, Karten `#1b1e26`, Kopfleisten `#0f1117`, Text `#e6e9f0`, Links `#8ab4ff`.
+
+* **`color-scheme: dark`** – native Steuerelemente, Auswahlfelder und Bildlaufleisten werden dadurch automatisch mitgefärbt.
+
+* **Selektive Nachfärbung:** Ein Durchlauf färbt große grau/weiß gebliebene Flächen dunkel. Kleine oder farbige Flächen (Priorität, Status, Warnhinweise) behalten ihre Farbe und bekommen **dunklen Text**.
+
+* **Fremde Dunkelmodi haben Vorrang:** Ist Dark Reader aktiv, hält sich der Znuny Helper zurück.
+
+* **Kein Aufblitzen:** Der zuletzt gewählte Zustand liegt in `localStorage` und wird sofort beim Seitenaufbau gesetzt.
+
+* **Drucken bleibt hell**, **eigene Rahmen** wie Schnellantwort und Editor werden mitgefärbt.
+
+Nachgemessen im Klick-Test: Text-zu-Grund-Kontrast **14,9:1**, schwächster Textkontrast **8:1**, keine hell gebliebenen Kästen, kein Text unter 3:1.
 
 ===== Diagnose =====
 

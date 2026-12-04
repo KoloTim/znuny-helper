@@ -21,7 +21,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 | Punkt | Beschreibung |
 | --- | --- |
-| Aktuelle Version | 1.10.3 (Stand: 03.12.2026) |
+| Aktuelle Version | 1.11.0 (Stand: 04.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | `https://otrs.staff.hsrw/otrs/index.pl*` und `https://otrs.staff.hsrw/otrs/customer.pl*` (Kundenportal) |
@@ -96,6 +96,7 @@ Bis auf **EB Helper**, **Suchergebnisse im neuen Tab**, **Ton bei neuem Ticket**
 | Benachrichtigung | Ton bei neuem Ticket | Sound abspielen, sobald ein neues Ticket bei einem selbst gesperrt wird |
 | Saison | Weihnachtsmodus | Schnee, Girlande, Adventskranz, Tannenbaum, Glitzer – nur vom 1. November bis 25. Dezember; alle 30 Minuten fliegt der Weihnachtsmann vorbei |
 | Saison | Minispiele | Pinball (Baum), Pac-Man (Adventskranz), Logo Pong (Profilbild) – einzeln abschaltbar |
+| Darstellung | Dunkelmodus | Schaltet die Znuny-Oberfläche dunkel: Aus, „wie das System“ oder immer an. Eigene Palette statt Farbumkehrung, Statusfarben bleiben erhalten, Drucken bleibt hell |
 | Einstellungen | Alle Funktionen | Ein Knopf schaltet alles aus und holt den vorherigen Stand zurück |
 | Hilfe | Diagnose | Version, erkannte Seite, Einstellungen und letzte Meldungen für eine Fehlermeldung sammeln und kopieren |
 
@@ -389,6 +390,21 @@ Erkannt werden z. B.:
 Falls der Text nicht automatisch erkannt wird, kann ein Hardwaretext manuell eingefügt werden.
 
 Die endgültige Prüfung und Korrektur der Gerätezeilen erfolgt auf der EB-Seite.
+
+## Dunkelmodus
+
+Im Popup unter **Darstellung** gibt es drei Stellungen: **Aus**, **Wie das System** und **Immer dunkel**. „Wie das System“ folgt der Betriebssystem-Einstellung und wechselt zur Laufzeit mit; „Immer dunkel“ ignoriert sie.
+
+Technisch ist es **keine Farbumkehrung** (kein `filter: invert`) – die dreht Bilder, Logos und Statusfarben mit und sieht immer falsch aus. Stattdessen:
+
+- **Eigene Palette** über CSS-Variablen: Seitenfläche `#14161c`, Karten `#1b1e26`, Kopfleisten `#0f1117`, Text `#e6e9f0`, Links `#8ab4ff`.
+- **`color-scheme: dark`** – native Steuerelemente, Auswahlfelder und Bildlaufleisten werden dadurch automatisch mitgefärbt.
+- **Selektive Nachfärbung:** Ein Durchlauf färbt große grau/weiß gebliebene Flächen dunkel. Kleine oder farbige Flächen (Priorität, Status, Warnhinweise) behalten ihre Farbe und bekommen **dunklen Text** – die Bedeutung bleibt, und nichts steht hell auf hell.
+- **Fremde Dunkelmodi haben Vorrang:** Ist Dark Reader aktiv, hält sich der Znuny Helper zurück, statt doppelt abzudunkeln.
+- **Kein Aufblitzen:** Der zuletzt gewählte Zustand liegt in `localStorage` und wird sofort beim Seitenaufbau gesetzt.
+- **Drucken bleibt hell** (`@media print`), **eigene Rahmen** wie Schnellantwort und Editor werden mitgefärbt.
+
+Nachgemessen im Klick-Test `dunkelmodus-an`: Text-zu-Grund-Kontrast **14,9:1**, schwächster Textkontrast **8:1**, keine hell gebliebenen Kästen, kein Text unter 3:1.
 
 ## Diagnose
 

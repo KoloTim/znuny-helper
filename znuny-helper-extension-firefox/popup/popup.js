@@ -23,8 +23,11 @@
     directArticleActions: true,
     christmasMode: true,
     minigames: true,
-    pacmanDifficulty: "normal"
+    pacmanDifficulty: "normal",
+    darkMode: "aus"
   };
+
+  const DARK_MODI = ["aus", "system", "an"];
 
   const PACMAN_STUFEN = ["leicht", "normal", "schwer"];
 
@@ -129,7 +132,12 @@
     settings.pendingDatePresets = parsePendingPresets(pendingPresetsInput.value);
     settings.pendingDateDefaultDays = parsePendingDefaultDays(pendingDefaultInput.value);
     settings.pacmanDifficulty = lesePacmanStufe(form.elements.pacmanDifficulty?.value);
+    settings.darkMode = leseDarkModus(form.elements.darkMode?.value);
     return settings;
+  }
+
+  function leseDarkModus(wert) {
+    return DARK_MODI.includes(wert) ? wert : DEFAULT_SETTINGS.darkMode;
   }
 
   function lesePacmanStufe(wert) {
@@ -140,6 +148,7 @@
     Object.entries(settings).forEach(([key, value]) => {
       if (key === "pendingDatePresets" || key === "pendingDateDefaultDays") return;
       if (key === "pacmanDifficulty") return;
+      if (key === "darkMode") return;
       if (form.elements[key]) {
         form.elements[key].checked = Boolean(value);
       }
@@ -147,6 +156,10 @@
 
     if (form.elements.pacmanDifficulty) {
       form.elements.pacmanDifficulty.value = lesePacmanStufe(settings.pacmanDifficulty);
+    }
+
+    if (form.elements.darkMode) {
+      form.elements.darkMode.value = leseDarkModus(settings.darkMode);
     }
 
     const presets = Array.isArray(settings.pendingDatePresets) && settings.pendingDatePresets.length
@@ -450,6 +463,16 @@
       );
       if (daten.ticketliste.spalten.length) {
         zeilen.push(`Spalten: ${daten.ticketliste.spalten.join(" | ")}`);
+      }
+      zeilen.push("");
+      zeilen.push("Dunkelmodus:");
+      if (daten.dunkel) {
+        const d = daten.dunkel;
+        zeilen.push(`  Einstellung: ${d.modus}, aktiv: ${d.aktiv ? "ja" : "nein"} (${d.grund || "-"})`);
+        zeilen.push(`  System meldet dunkel: ${d.systemDunkel ? "ja" : "nein"}, anderes Addon (Dark Reader): ${d.darkReader ? "ja" : "nein"}`);
+        zeilen.push(`  Nachgefaerbte Kaesten: ${d.nachgefaerbt}`);
+      } else {
+        zeilen.push("  keine Angabe (aeltere Version?)");
       }
       zeilen.push("");
       zeilen.push("Nachladen (Infinite Scroll):");

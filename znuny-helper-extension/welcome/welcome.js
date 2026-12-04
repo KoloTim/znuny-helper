@@ -9,6 +9,15 @@
 
   const releases = [
     {
+      version: "1.11.0",
+      items: [
+        "Neuer Dunkelmodus im Popup unter „Darstellung“: Aus, „Wie das System“ oder immer an – umschaltbar ohne Neuladen.",
+        "Keine Farbumkehrung: eigene Farbpalette, native Steuerelemente und Bildlaufleisten werden mitgefärbt; Prioritäts- und Statusfarben bleiben erhalten, weil helle Zellen einfach dunklen Text bekommen.",
+        "Ist Dark Reader aktiv, hält sich der Znuny Helper zurück, statt doppelt abzudunkeln.",
+        "Beim Drucken wird weiterhin hell gedruckt; Schnellantwort-Fenster und Editor färben mit."
+      ]
+    },
+    {
       version: "1.10.3",
       items: [
         "Die blinkende Meldung in den festen Tickets ist weg: Die Erweiterung hielt die Werkzeugleiste (Ansicht S/M/L, Sammelaktion) für einen Pager und lud sie als „nächste Seite“ – obwohl „1-3 von 3“ dranstand.",

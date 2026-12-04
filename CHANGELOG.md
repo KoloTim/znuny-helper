@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.11.0] – 2026-12-04
+
+### Added
+- **Eingebauter Dunkelmodus** mit drei Stellungen im Popup unter *Darstellung*: **Aus**, **Wie das System** (folgt der Betriebssystem-Einstellung, wechselt zur Laufzeit mit) und **Immer dunkel**. Standard ist *Aus* – niemand bekommt ohne Zutun eine dunkle Oberfläche.
+- Bewusst **keine Farbumkehrung** (kein `filter: invert`): umgedrehte Bilder, Logos und Statusfarben sind der übliche Grund, warum Filter-Dunkelmodi schlecht aussehen. Stattdessen eine eigene Palette über CSS-Variablen (`#14161c` Fläche, `#1b1e26` Karten, `#0f1117` Kopfleisten, `#e6e9f0` Text, `#8ab4ff` Links).
+- **`color-scheme: dark`** färbt native Steuerelemente, Auswahlfelder, Bildlaufleisten und Standardflächen automatisch mit – der größte Einzelhebel für ein stimmiges Ergebnis und ohne jede Einzelregel.
+- **Selektive Nachfärbung** statt Pauschalregel: Ein Durchlauf färbt große, grau/weiß gebliebene Flächen dunkel. Kleine oder farbige Flächen (Priorität, Status, Warnhinweise) behalten ihre Farbe und bekommen **dunklen Text** – die Farbkodierung bleibt Information, und nichts steht hell auf hell.
+- **Dark Reader hat Vorrang:** Ist ein anderer Dunkelmodus aktiv, hält sich der Znuny Helper zurück, statt doppelt abzudunkeln (das ergibt sonst graue, unlesbare Zwischenfarben).
+- **Kein Aufblitzen:** Der zuletzt gewählte Zustand liegt in `localStorage` und wird beim Seitenaufbau sofort gesetzt; die endgültige Entscheidung folgt nach dem Laden der Einstellungen.
+- **Drucken bleibt hell** (`@media print`), **eigene Rahmen** (Schnellantwort, Editor) werden mitgefärbt, **eigene Bausteine** (Schnellantwort-Fenster, Kategorie-Dialog) bekommen eine dunkle Fassung.
+- **Diagnose** nennt jetzt Einstellung, tatsächlichen Zustand, Systemmeldung, Dark-Reader-Erkennung und Anzahl nachgefärbter Kästen.
+
+### Fixed (beim Bau gefunden)
+- **Namenskollision im eigenen Zustandsattribut:** `dataset.zhDark` erzeugt genau das Attribut `data-zh-dark`, das als Schalter für das Stylesheet dient. Der Schalter war damit immer gesetzt und der Zustand nicht ehrlich ablesbar. Die Anzeige heißt jetzt `data-zh-dunkel`, der Schalter bleibt `data-zh-dark`.
+- **Heller Text auf heller Statuszelle:** Zellen mit eigener heller Hintergrundfarbe (Priorität/Status) hätten den hellen Fließtext geerbt (Kontrast 1:1). Solche Flächen bekommen jetzt gezielt dunklen Text.
+
+### Tests
+- Drei Klick-Szenarien: `dunkelmodus-an` (dunkler Grund, `color-scheme`, Kontrast **14,9:1**, schwächster Textkontrast **8:1**, keine hellen Kästen, kein Text unter 3:1, Statusfarbe unverändert), `dunkelmodus-aus` (bleibt hell) und `dunkelmodus-system` (folgt dem System, inklusive Umschalten zur Laufzeit über `Emulation.setEmulatedMedia`).
+- 22 Einzelprüfungen: Entscheidungslogik, Farbanalyse, **Kontrastrechnung nach WCAG** (Palette muss 7:1 für Text und 4,5:1 für Links erreichen), keine Filter-Umkehrung, Druck-Regel, Nachfärbung, Dark-Reader-Vorrang.
+
 ## [1.10.3] – 2026-12-03
 
 ### Fixed
