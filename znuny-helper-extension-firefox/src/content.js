@@ -7245,7 +7245,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return "Page";
   }
 
-  function setUrlPageNumber(url, page, name = "Page") {
+  function setUrlPageNumber(url, page, name) {
     const decoded = String(url || "").replace(/%3B/gi, ";").replace(/%3D/gi, "=");
     if (SEITEN_PARAM_PATTERN.test(decoded)) {
       // Praefix beibehalten: aus "SearchPage=2" wird "SearchPage=3".
@@ -7253,10 +7253,14 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         treffer.replace(/=(\d+)$/, `=${page}`)
       );
     }
+    // Fehlt der Parameter, entscheidet die Ansicht: Suchseiten blaettern ueber
+    // SearchPage, klassische Listen ueber Page. Vorher stand hier fest "Page" -
+    // dadurch entstand auf einer frischen Suche "…;Page=2", das Znuny ignoriert.
+    const seitenName = name || seitenParameterName();
 
     const [beforeHash, hash = ""] = decoded.split("#");
     const separator = beforeHash.includes("?") ? ";" : "?";
-    return `${beforeHash}${separator}Page=${page}${hash ? `#${hash}` : ""}`;
+    return `${beforeHash}${separator}${seitenName}=${page}${hash ? `#${hash}` : ""}`;
   }
 
   // Znuny zeigt im Pager Text wie "1-3 von 3" oder "1-25 von 120". Die Zahl 3
@@ -7268,6 +7272,12 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     const bereich = text.match(/(\d+)\s*-\s*(\d+)\s*von\s*(\d+)/i);
     if (bereich) return Number(bereich[2]) < Number(bereich[3]);
     return />>|›|»|≫|weiter|next/i.test(text);
+  }
+
+  // Suchergebnisseiten heissen je nach Modul AgentTicketSearch oder
+  // CustomerTicketSearch - beide blaettern ueber SearchPage.
+  function istSuchErgebnisSeite(url) {
+    return /Action=(?:Agent|Customer)TicketSearch\b/i.test(decodeUrlSeparators(url));
   }
 
   function hasMoreTicketListPages(doc = document, currentPageOverride = 0) {
@@ -7388,6 +7398,14 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       return setUrlPageNumber(currentUrl, page + 1);
     }
 
+    // Suchseiten blaettern ueber SearchPage - niemals ueber StartHit. Genau hier
+    // entstand auf einer frischen Suche "…;StartHit=3": Die Suche ignoriert den
+    // Parameter, lieferte wieder Seite 1, und das Nachladen endete im Fehler.
+    // Auf Seite 2 stand SearchPage schon in der Adresse - deshalb ging es dort.
+    if (istSuchErgebnisSeite(currentUrl)) {
+      return setUrlPageNumber(currentUrl, page + 1, "SearchPage");
+    }
+
     if (startHitStep > 0) {
       const startHit = getStartHitFromUrl(currentUrl);
       return replaceStartHit(currentUrl, startHit > 0 ? startHit + startHitStep : startHitStep);
@@ -7404,6 +7422,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
   function deriveAlternativeNextUrl(currentUrl, currentPage, startHitStep, primaryUrl) {
     const page = currentPage > 0 ? currentPage : 1;
     const candidates = [];
+
+    // Bei Suchseiten gibt es keine Ausweichvariante: SearchPage ist gesetzt.
+    if (istSuchErgebnisSeite(currentUrl)) return "";
 
     if (startHitStep > 0) {
       const startHit = getStartHitFromUrl(currentUrl);
@@ -7693,6 +7714,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     } catch (error) {
       console.warn("Znuny Helper infinite scroll failed:", error);
       infiniteScrollState.failCount += 1;
+      // Zum Nachsehen: Welche Adresse wurde versucht? Ohne diese Angabe war
+      // nicht zu erkennen, warum das Nachladen scheitert.
+      document.documentElement.dataset.zhInfiniteScroll = `fehler|${infiniteScrollState.nextUrl}`;
 
       if (infiniteScrollState.failCount >= INFINITE_SCROLL_MAX_FAILURES) {
         infiniteScrollState.done = true;
@@ -7744,6 +7768,18 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
           : "";
       }
       if (nextUrl && !isTrustedNextPageUrl(currentUrl, nextUrl)) nextUrl = "";
+
+    // Frische Suche: Die Ergebnisseite traegt oft KEINEN Seitenparameter, und
+    // manche Pager liefern gar keinen Link (nur Text). Dann wurde bisher nichts
+    // nachgeladen - erst ab Seite 2 ging es. Hier wird fuer Suchseiten einmal
+    // Seite 2 vorausberechnet; bringt sie keine neuen Zeilen, ist die Liste
+    // fertig und es erscheint keine Fehlermeldung.
+    if (!nextUrl && istSuchErgebnisSeite(currentUrl) && findTicketTable()) {
+      const kandidat = setUrlPageNumber(currentUrl, 2, seitenParameterName());
+      if (normalizeListUrl(kandidat) !== currentUrl && isTrustedNextPageUrl(currentUrl, kandidat, true)) {
+        nextUrl = kandidat;
+      }
+    }
       if (infiniteScrollState.pollTimer) window.clearInterval(infiniteScrollState.pollTimer);
       infiniteScrollState = {
         enabledUrl: currentUrl,
@@ -10078,16 +10114,18 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       akzentHell: "#c3dbff"
     },
     oled: {
-      name: "OLED-Schwarz",
+      name: "OLED-Schwarz (warm)",
       bg: "#000000",
-      surface: "#070707",
-      surface2: "#101010",
-      input: "#030303",
-      border: "#262626",
-      text: "#f2f2f2",
-      textLeise: "#a0a0a0",
-      akzent: "#79b0ff",
-      akzentHell: "#aed0ff"
+      surface: "#0a0806",
+      surface2: "#14100c",
+      input: "#050403",
+      border: "#3a2c1f",
+      // Warme Schrift statt reinem Weiss - so gewuenscht, schont die Augen
+      // auf OLED und passt zum Braun/Orange-Schema.
+      text: "#f0cfa4",
+      textLeise: "#c9a97e",
+      akzent: "#ffb570",
+      akzentHell: "#ffd2a3"
     },
     braun: {
       name: "Braun/Orange",
@@ -10234,6 +10272,27 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       background-color: var(--zh-dm-input) !important;
       color: var(--zh-dm-text) !important;
       border: 1px solid var(--zh-dm-border) !important;
+    }
+    /* Felder, die Znuny als "gefuellt" oder gesperrt markiert, werden sonst
+       hell hinterlegt - genau die grauen Kaesten nach dem Einsetzen einer
+       Vorlage. Deshalb hier mit hoeherer Spezifitaet und ohne Abschwaechung. */
+    :root[data-zh-dark] .Field input,
+    :root[data-zh-dark] .Field select,
+    :root[data-zh-dark] .Field textarea,
+    :root[data-zh-dark] .Value input,
+    :root[data-zh-dark] .Value select,
+    :root[data-zh-dark] .Value textarea,
+    :root[data-zh-dark] input:disabled,
+    :root[data-zh-dark] input[readonly],
+    :root[data-zh-dark] textarea:disabled,
+    :root[data-zh-dark] textarea[readonly],
+    :root[data-zh-dark] select:disabled,
+    :root[data-zh-dark] .Field input:disabled,
+    :root[data-zh-dark] .Field input[readonly] {
+      background-color: var(--zh-dm-input) !important;
+      color: var(--zh-dm-text) !important;
+      opacity: 1 !important;
+      -webkit-text-fill-color: var(--zh-dm-text) !important;
     }
     :root[data-zh-dark] input::placeholder,
     :root[data-zh-dark] textarea::placeholder {
@@ -10533,6 +10592,21 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     const kandidaten = doc.querySelectorAll(
       "div,section,article,aside,main,header,footer,table,form,fieldset,ul,ol,li,p,td,th,tr,span,a,label,strong,b,em,small,h1,h2,h3,h4,h5,h6,dt,dd,blockquote,pre,code,textarea,select,input,button,iframe,frame,body"
     );
+
+    // Durchgang 0: Eingabefelder. Znuny setzt fuer gefuellte und gesperrte
+    // Felder eigene helle Hintergruende mit hoher Spezifitaet - hier wird
+    // direkt (inline, wichtig) gesetzt, damit die Schrift immer sichtbar ist.
+    for (const element of doc.querySelectorAll("input, select, textarea")) {
+      const tag = element.tagName;
+      if (tag === "INPUT" && ["checkbox", "radio", "submit", "button", "file", "range", "color"].includes(String(element.type))) {
+        continue;
+      }
+      setzeDunkelWert(element, "background-color", farben.input);
+      setzeDunkelWert(element, "color", farben.text);
+      setzeDunkelWert(element, "-webkit-text-fill-color", farben.text);
+      element.setAttribute("data-zh-dark-tint", "1");
+      anzahl += 1;
+    }
 
     // Durchgang 1: helle Flaechen abdunkeln.
     for (const element of kandidaten) {
@@ -14000,7 +14074,28 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         systemDunkel: systemIstDunkel(),
         darkReader: darkReaderAktiv(),
         thema: dunkelThemaLesen(),
-        nachgefaerbt: document.documentElement.dataset.zhDunkel || "(keine Angabe)"
+        nachgefaerbt: document.documentElement.dataset.zhDunkel || "(keine Angabe)",
+      // Genau die Angaben, die fehlten: WELCHE Flaechen sind noch hell?
+      helle: (() => {
+        const treffer = [];
+        if (!document.body) return treffer;
+        for (const element of document.body.querySelectorAll("*")) {
+          if (treffer.length >= 12) break;
+          const kasten = element.getBoundingClientRect();
+          if (kasten.width * kasten.height < 2000) continue;
+          const stil = getComputedStyle(element);
+          if (stil.visibility === "hidden" || stil.display === "none") continue;
+          if (stil.backgroundImage && stil.backgroundImage !== "none" && !/gradient\(/i.test(stil.backgroundImage)) continue;
+          if (farbeIstDurchsichtig(stil.backgroundColor)) continue;
+          const rgb = leseFarbe(stil.backgroundColor);
+          if (!rgb || farbHelligkeit(rgb) < 0.55) continue;
+          const klassen = String(element.className || "").split(" ").filter(Boolean).slice(0, 2).join(".");
+          treffer.push(
+            `${element.tagName.toLowerCase()}${element.id ? "#" + element.id : ""}${klassen ? "." + klassen : ""} ${Math.round(kasten.width)}x${Math.round(kasten.height)}`
+          );
+        }
+        return treffer;
+      })()
       },
       einstellungen: { ...settings },
       fehler: diagnoseFehler.slice()

@@ -483,6 +483,12 @@
         zeilen.push(`  Einstellung: ${d.modus}, aktiv: ${d.aktiv ? "ja" : "nein"} (${d.grund || "-"})`);
         zeilen.push(`  System meldet dunkel: ${d.systemDunkel ? "ja" : "nein"}, anderes Addon (Dark Reader): ${d.darkReader ? "ja" : "nein"}`);
         zeilen.push(`  Nachgefaerbte Kaesten: ${d.nachgefaerbt}`);
+        if (Array.isArray(d.helle) && d.helle.length) {
+          zeilen.push("  Noch helle Flächen:");
+          d.helle.forEach((eintrag) => zeilen.push(`    ${eintrag}`));
+        } else {
+          zeilen.push("  Noch helle Flächen: keine");
+        }
       } else {
         zeilen.push("  keine Angabe (aeltere Version?)");
       }

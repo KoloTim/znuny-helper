@@ -672,10 +672,13 @@ const szenarien = [
         12000
       );
       const nachSeite2 = await w.anzahl("table.Overview tbody tr");
+      const lage = await w.evalJs(
+        `document.documentElement.dataset.zhInfiniteScroll || "(kein Zustand)"`
+      );
       await w.pruefe(
         "Seite 2 wurde nachgeladen",
         wuchs && nachSeite2 >= 6,
-        `${start} -> ${nachSeite2} Zeilen`
+        `${start} -> ${nachSeite2} Zeilen, Zustand: ${lage}`
       );
 
       await w.evalJs("window.scrollTo(0, document.body.scrollHeight); true");

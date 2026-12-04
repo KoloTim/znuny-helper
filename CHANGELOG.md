@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.13.2] – 2026-12-04
+
+### Fixed
+- **Infinite Scroll auf einer frischen Suche.** Endlich die echte Ursache: `setUrlPageNumber()` hängte ohne übergebenen Namen wörtlich `Page=` an. Auf einer frischen Suchergebnisseite steht kein `SearchPage` in der Adresse – gebaut wurde also `…;Page=2`. Das ignoriert Znuny, es kam wieder Seite 1 zurück, keine neuen Zeilen, Fehlermeldung. Auf Seite 2 stand `SearchPage` bereits in der URL, dort wurde nur die Zahl ersetzt – deshalb ging es „erst ab Seite 2".
+  - Der Seitenname wird jetzt in `setUrlPageNumber()` selbst bestimmt (`seitenParameterName()`): Suchseiten → `SearchPage`, klassische Listen → `Page`.
+  - `deriveNextPageUrl()` baut für Suchseiten nie mehr `StartHit=…`, und die Ausweichvariante entfällt dort.
+  - Zusätzlich: Liefert der Pager keinen Link (nur Text), wird für Suchseiten einmal Seite 2 vorausberechnet; bringt sie nichts, endet die Liste ohne Fehlermeldung.
+  - Die versuchte Adresse steht bei einem Fehler jetzt im Diagnosebericht (`fehler|…&Page=2`) – ohne diese Angabe war die Ursache nicht zu sehen.
+- **Eingabefelder waren beim Öffnen und nach dem Einsetzen einer Vorlage kaum lesbar** (helle Fläche, helle Schrift). Znuny setzt für gefüllte und gesperrte Felder eigene helle Hintergründe mit hoher Spezifität. Jetzt werden `input`, `select`, `textarea` in einem eigenen Durchgang **inline und wichtig** auf die Theme-Farben gesetzt (inkl. `-webkit-text-fill-color`, `opacity: 1`), zusätzlich höhere CSS-Spezifität für `.Field`, `:disabled` und `[readonly]`.
+- **OLED-Schwarz hat jetzt warme braun-orange Schrift** (`#f0cfa4`, Akzent `#ffb570`) statt reinem Weiß – so gewünscht.
+
+### Added
+- **Diagnose nennt verbliebene helle Flächen:** Der Bericht listet bis zu zwölf Kästen mit Tag, ID, Klasse und Größe (`div#Content.Main 900x400`). Damit lässt sich eine Stelle gezielt nachbessern, statt zu raten.
+
 ## [1.13.1] – 2026-12-04
 
 ### Removed

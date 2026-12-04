@@ -9,6 +9,15 @@
 
   const releases = [
     {
+      version: "1.13.2",
+      items: [
+        "Infinite Scroll lädt jetzt auch nach einer frischen Suche ab Seite 1 nach – die Adresse wurde mit dem falschen Parameter gebaut (Page statt SearchPage).",
+        "Eingabefelder sind sofort und nach dem Einsetzen einer Vorlage lesbar (Znuny setzte dort helle Hintergründe).",
+        "OLED-Schwarz hat warme braun-orange Schrift.",
+        "Die Diagnose listet verbliebene helle Flächen mit Selektor und Größe auf."
+      ]
+    },
+    {
       version: "1.13.1",
       items: [
         "Die eigene Schriftfarben-Einstellung ist wieder entfernt – sie hat weiße und unlesbare Stellen erzeugt.",
