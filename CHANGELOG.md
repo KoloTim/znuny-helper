@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.14.2] – 2026-12-07
+
+### Fixed
+- **Infinite Scroll auf der Suchergebnisseite – jetzt mit der echten Ursache.** Der Diagnosebericht zeigte: Die Liste blättert über **`StartHit`** (`36-70 von 2000`, nächster Link `StartHit=71`), nicht über `SearchPage`. Mein Code hat zuerst `StartHit=176` geraten (Schritt 140 statt 35), dann `SearchPage`/`Page` – der richtige Link kam zuletzt und wurde nie erreicht.
+  - Neu: Die nächste Seite wird direkt aus den **Pager-Links** gelesen: der kleinste `StartHit`, der größer ist als der aktuelle. Keine Schätzung mehr.
+  - Die Schrittweite kommt aus der Differenz zweier Links (36 → 71 = 35) statt aus dem Pager-Text.
+  - Nach dem Laden wird die Folgeseite ebenfalls aus den Links des geladenen Dokuments bestimmt.
+  - Reihenfolge der Kandidaten: Pager-Link → `SearchPage` → `Page` → `StartHit` (Schätzung).
+
+### Tests
+- Das Beispielblatt bildet die echte Seite nach: Pager über `StartHit`, Seite 1 mitten in der Liste (`36-70 von 2000`), Folgeseiten nur unter `StartHit=71` und `106` bedient – falsche Parameter laufen ins Leere und fallen auf.
+- 426 Prüfungen, 18 Klick-Szenarien, 6 Rauchtest-Seiten grün.
 ## [1.14.1] – 2026-12-07
 
 ### Fixed

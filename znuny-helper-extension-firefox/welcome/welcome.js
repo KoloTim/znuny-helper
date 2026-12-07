@@ -9,6 +9,13 @@
 
   const releases = [
     {
+      version: "1.14.2",
+      items: [
+        "Infinite Scroll liest die nächste Seite jetzt direkt aus den Pager-Links (StartHit) – damit lädt es auch auf der ersten Suchergebnisseite nach.",
+        "Die Schrittweite kommt aus den Links statt aus dem Pager-Text."
+      ]
+    },
+    {
       version: "1.14.1",
       items: [
         "Infinite Scroll probiert jetzt mehrere Seitenparameter durch (SearchPage, Page, StartHit) – so lädt es auch nach einer frischen Suche ab Seite 1 nach.",

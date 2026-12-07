@@ -7419,6 +7419,48 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     ) || "";
   }
 
+  // Znuny blaettert je nach Ansicht ueber StartHit, Page oder SearchPage. Die
+  // verlaesslichste Quelle sind die Pager-Links selbst: Der kleinste StartHit,
+  // der groesser ist als der aktuelle, IST die naechste Seite - ohne Raterei
+  // und ohne den Schritt aus dem Pager-Text zu schaetzen.
+  function pagerStartHits(doc) {
+    const werte = [];
+    for (const link of doc.querySelectorAll("a[href]")) {
+      const href = link.getAttribute("href") || "";
+      if (!/StartHit=\d+/i.test(href)) continue;
+      const url = normalizeListUrl(href);
+      const hit = url ? getStartHitFromUrl(url) : 0;
+      if (!url || !hit || hit <= 0) continue;
+      werte.push({ url, hit });
+    }
+    werte.sort((a, b) => a.hit - b.hit);
+    return werte;
+  }
+
+  function naechsteStartHitUrl(doc, currentUrl) {
+    const aktuell = getStartHitFromUrl(currentUrl);
+    const eintraege = pagerStartHits(doc);
+    if (!eintraege.length) return "";
+    const kandidat = eintraege.find((eintrag) => eintrag.hit > aktuell);
+    if (!kandidat) return "";
+    // Nur uebernehmen, wenn die Adresse sonst gleich bleibt (gleiche Ansicht).
+    if (normalizeListUrl(kandidat.url) === normalizeListUrl(currentUrl)) return "";
+    // Kein requirePaginationParam: StartHit IST hier der Seitenparameter.
+    if (!isTrustedNextPageUrl(currentUrl, kandidat.url)) return "";
+    return kandidat.url;
+  }
+
+  // Schrittweite aus den Links: Differenz zweier aufeinanderfolgender StartHits.
+  function startHitSchritt(doc) {
+    const werte = pagerStartHits(doc).map((eintrag) => eintrag.hit);
+    let kleinster = 0;
+    for (let i = 1; i < werte.length; i += 1) {
+      const abstand = werte[i] - werte[i - 1];
+      if (abstand > 0 && (!kleinster || abstand < kleinster)) kleinster = abstand;
+    }
+    return kleinster;
+  }
+
   // Welche Adresse ist die naechste Seite? Statt zu raten, werden mehrere
   // Varianten gesammelt und der Reihe nach probiert: Pager-Link, SearchPage,
   // Page und StartHit. Was keine neuen Zeilen bringt, wird verworfen - und es
@@ -7436,6 +7478,8 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       liste.push(url);
     };
 
+    // 1. Die naechste Seite direkt aus den Pager-Links (beste Quelle).
+    fuegeHinzu(naechsteStartHitUrl(document, currentUrl));
     fuegeHinzu(primaryUrl);
     fuegeHinzu(resolveNextTicketListUrl(currentUrl, startPage));
     // Ohne Anlass (kein Pager, keine Suchseite) wird nichts geraten - sonst
@@ -7444,9 +7488,12 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     for (const name of ["SearchPage", "Page"]) {
       fuegeHinzu(setUrlPageNumber(currentUrl, startPage + 1, name));
     }
-    if (startHitStep > 0) {
+    // Schrittweite bevorzugt aus den Links (36 -> 71 = 35), nicht aus dem Text.
+    const schrittAusLinks = startHitSchritt(document);
+    const schritt = schrittAusLinks || startHitStep;
+    if (schritt > 0) {
       const startHit = getStartHitFromUrl(currentUrl);
-      fuegeHinzu(replaceStartHit(currentUrl, startHit > 0 ? startHit + startHitStep : startHitStep));
+      fuegeHinzu(replaceStartHit(currentUrl, startHit > 0 ? startHit + schritt : schritt));
     }
     return liste;
   }
@@ -7693,16 +7740,21 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         return;
       }
 
-      if (!infiniteScrollState.startHitStep) {
-        const inferredStep = inferStartHitStep(nextDoc, loadedUrl);
-        if (inferredStep > 0) infiniteScrollState.startHitStep = inferredStep;
+      {
+        // Die Link-Differenz ist verlaesslicher als der Pager-Text.
+        const ausLinks = startHitSchritt(nextDoc);
+        const ausText = inferStartHitStep(nextDoc, loadedUrl);
+        const schritt = ausLinks || ausText;
+        if (schritt > 0) infiniteScrollState.startHitStep = schritt;
       }
 
       // Follow the real pager link first. Only derive the next page when the list
       // actually uses a matching pagination parameter, so we never invent one for
       // a view that does not support it and would keep returning the same page.
       const nextPage = loadedPage + 1;
-      let followingUrl = findNextTicketListUrl(nextDoc, loadedUrl, loadedPage);
+      let followingUrl = naechsteStartHitUrl(nextDoc, loadedUrl);
+      if (followingUrl && normalizeListUrl(followingUrl) === normalizeListUrl(loadedUrl)) followingUrl = "";
+      if (!followingUrl) followingUrl = findNextTicketListUrl(nextDoc, loadedUrl, loadedPage);
       if (followingUrl && normalizeListUrl(followingUrl) === normalizeListUrl(loadedUrl)) followingUrl = "";
       // Nur dann eine Seite erfinden, wenn der Pager tatsaechlich weitere Seiten
       // anbietet. Ohne diese Bremse wurde auf der letzten Seite "SearchPage=4"
@@ -7801,6 +7853,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         gibtEsWeitere || istSuchErgebnisSeite(currentUrl)
       );
       const nextUrl = kandidaten.shift() || "";
+      document.documentElement.dataset.zhKandidaten = [nextUrl, ...kandidaten].join(" | ");
       if (infiniteScrollState.pollTimer) window.clearInterval(infiniteScrollState.pollTimer);
       infiniteScrollState = {
         enabledUrl: currentUrl,

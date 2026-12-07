@@ -571,7 +571,10 @@ const szenarien = [
       );
       const nachSeite2 = await w.anzahl("table.Overview tbody tr");
       const lage = await w.evalJs(
-        `document.documentElement.dataset.zhInfiniteScroll || "(kein Zustand)"`
+        `(() => {
+          const d = document.documentElement.dataset;
+          return (d.zhKandidaten || "(keine Kandidaten)") + "  ||  " + (d.zhInfiniteScroll || "(kein Zustand)");
+        })()`
       );
       await w.pruefe(
         "Seite 2 wurde nachgeladen",

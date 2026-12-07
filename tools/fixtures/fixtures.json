@@ -9,8 +9,14 @@
       "einstellungen": {
         "ticketCategories": true
       },
-      "fest": [".zh-cat-ui", ".zh-category-select"],
-      "beobachtet": [".zh-infinite-scroll-status", ".zh-category-manage-btn"],
+      "fest": [
+        ".zh-cat-ui",
+        ".zh-category-select"
+      ],
+      "beobachtet": [
+        ".zh-infinite-scroll-status",
+        ".zh-category-manage-btn"
+      ],
       "folgeseiten": {
         "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketLockedView;Page=2": "agent-uebersicht-seite2.html",
         "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketLockedView;Page=3": "agent-uebersicht-seite3.html",
@@ -23,8 +29,14 @@
       "beschreibung": "Geoeffnetes Ticket (Artikelansicht)",
       "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketZoom;TicketID=135610",
       "datei": "agent-ticket-zoom.html",
-      "fest": ["#zh-ticket-article-search", ".zh-ticket-number-copy"],
-      "beobachtet": [".zh-cat-ui", ".zh-attachment-btn"]
+      "fest": [
+        "#zh-ticket-article-search",
+        ".zh-ticket-number-copy"
+      ],
+      "beobachtet": [
+        ".zh-cat-ui",
+        ".zh-attachment-btn"
+      ]
     },
     {
       "name": "customer-meine-tickets",
@@ -34,28 +46,35 @@
       "einstellungen": {
         "ticketCategories": true
       },
-      "fest": [".zh-cat-ui", ".zh-category-select"],
-      "beobachtet": [".zh-badge", ".zh-category-manage-btn"]
+      "fest": [
+        ".zh-cat-ui",
+        ".zh-category-select"
+      ],
+      "beobachtet": [
+        ".zh-badge",
+        ".zh-category-manage-btn"
+      ]
     },
     {
       "name": "agent-feste-tickets",
       "beschreibung": "Feste Tickets ohne weitere Seiten (Werkzeugleiste wie in der echten Aufnahme)",
       "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketLockedView;Filter=All;SortBy=Age",
       "datei": "agent-feste-tickets.html",
-      "beobachtet": [".zh-infinite-scroll-status"]
+      "beobachtet": [
+        ".zh-infinite-scroll-status"
+      ]
     },
     {
       "name": "agent-suchergebnis",
-      "beschreibung": "Suchergebnisse (Seite 1 ohne Seitenparameter) inkl. Nachladen ueber SearchPage",
-      "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results",
+      "beschreibung": "Suchergebnisse wie im echten Znuny: Pager ueber StartHit, Seite 1 mitten in der Liste (36-70 von 2000)",
+      "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Search;StartWindow=0;StartHit=36",
       "datei": "agent-suchergebnis.html",
-      "beobachtet": [".zh-infinite-scroll-status"],
+      "beobachtet": [
+        ".zh-infinite-scroll-status"
+      ],
       "folgeseiten": {
-        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=1": "agent-suchergebnis.html",
-        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=2": "agent-suchergebnis-seite2.html",
-        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results;SearchPage=3": "agent-suchergebnis-seite3.html",
-        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results&SearchPage=2": "agent-suchergebnis-seite2.html",
-        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Results&SearchPage=3": "agent-suchergebnis-seite3.html"
+        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Search;StartWindow=0;StartHit=71": "agent-suchergebnis-seite2.html",
+        "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch;Subaction=Search;StartWindow=0;StartHit=106": "agent-suchergebnis-seite3.html"
       }
     },
     {
@@ -63,8 +82,14 @@
       "beschreibung": "Suchdialog (Ticketnummer-Suche)",
       "url": "https://otrs.staff.hsrw/otrs/index.pl?Action=AgentTicketSearch",
       "datei": "agent-suche.html",
-      "fest": ["#zh-search-primary-fields", ".zh-search-primary-input"],
-      "beobachtet": [".zh-search-primary-input", ".zh-search-daterange-buttons"]
+      "fest": [
+        "#zh-search-primary-fields",
+        ".zh-search-primary-input"
+      ],
+      "beobachtet": [
+        ".zh-search-primary-input",
+        ".zh-search-daterange-buttons"
+      ]
     }
   ]
 }
