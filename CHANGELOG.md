@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.14.1] – 2026-12-07
+
+### Fixed
+- **Infinite Scroll auf einer frischen Suche** (weiterhin nur ab Seite 2). Statt einen Seitenparameter zu raten, werden jetzt **mehrere Adressen der Reihe nach probiert**: der Pager-Link, `SearchPage=N+1`, `Page=N+1` und – falls bekannt – `StartHit`. Was keine neuen Zeilen bringt oder fehlschlägt, wird still verworfen und die nächste Variante versucht; erst wenn keine übrig ist, endet die Liste. Damit ist es egal, über welchen Parameter die Ansicht blättert.
+- **Geraten wird nur bei Anlass:** ohne Pager-Hinweis und außerhalb von Suchseiten entstehen keine Kandidaten – sonst hätte eine ruhige Liste („Gesperrte Tickets", 3 Einträge) wieder eine blinkende Fehlermeldung gezeigt.
+- **Diagnose sagt jetzt, warum es stoppt:** Aktion, erkannter Seitenparameter, aktuelle Adresse und die Liste der Kandidaten, die probiert würden (`Kandidaten: … | …`).
+
+### Tests
+- 426 Prüfungen (neu: beide Seitenparameter, „rät nur bei Anlass", stilles Weiterschalten, Kandidaten in der Diagnose), 18 Klick-Szenarien, 6 Rauchtest-Seiten grün.
 ## [1.14.0] – 2026-12-07
 
 ### Removed

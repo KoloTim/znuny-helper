@@ -9,6 +9,14 @@
 
   const releases = [
     {
+      version: "1.14.1",
+      items: [
+        "Infinite Scroll probiert jetzt mehrere Seitenparameter durch (SearchPage, Page, StartHit) – so lädt es auch nach einer frischen Suche ab Seite 1 nach.",
+        "Geraten wird nur, wenn es einen Hinweis auf weitere Seiten gibt; ruhige Listen bleiben ruhig.",
+        "Die Diagnose nennt Aktion, Seitenparameter und die probierten Kandidaten."
+      ]
+    },
+    {
       version: "1.14.0",
       items: [
         "Der eigene Dunkelmodus wurde wieder entfernt – er konnte die Znuny-Oberfläche nicht zuverlässig umfärben.",

@@ -1588,7 +1588,20 @@ check("Zustand ist nach aussen sichtbar",
 check("Diagnose nennt den Pager-Aufbau",
   source.includes("function diagnoseUnendlich()") && source.includes("unendlich: diagnoseUnendlich()"),
   true);
-check("Keine erfundene Seite ohne weiteren Pager",
+check("Nachladen probiert beide Seitenparameter",
+  source.includes("function baueKandidaten(") &&
+    source.includes('for (const name of ["SearchPage", "Page"])'),
+  true);
+check("Nachladen raet nur bei Anlass",
+  source.includes("if (!schaetzen) return liste;") &&
+    source.includes("gibtEsWeitere || istSuchErgebnisSeite(currentUrl)"),
+  true);
+check("Nachladen probiert Kandidaten ohne Fehlermeldung",
+  source.includes("const naechsterKandidat = infiniteScrollState.kandidaten.shift();"),
+  true);
+check("Nachladen kennt die Kandidaten in der Diagnose",
+  source.includes("kandidaten,") && source.includes("seitenName: seitenParameterName()"),
+  true);check("Keine erfundene Seite ohne weiteren Pager",
   source.includes("const gibtEsWeitere = hasMoreTicketListPages(nextDoc, loadedPage);"),
   true);
 check("Aktuelle Seite kommt beim Pager-Check vom Aufrufer",

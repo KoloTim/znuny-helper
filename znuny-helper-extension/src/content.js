@@ -7419,6 +7419,38 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     ) || "";
   }
 
+  // Welche Adresse ist die naechste Seite? Statt zu raten, werden mehrere
+  // Varianten gesammelt und der Reihe nach probiert: Pager-Link, SearchPage,
+  // Page und StartHit. Was keine neuen Zeilen bringt, wird verworfen - und es
+  // erscheint keine Fehlermeldung. Genau hier scheiterte es bisher: Auf einer
+  // frischen Suche steht kein Seitenparameter in der Adresse, und die Ansicht
+  // kann SearchPage ODER Page verwenden.
+  function baueKandidaten(currentUrl, startPage, startHitStep, primaryUrl = "", schaetzen = true) {
+    const liste = [];
+    const fuegeHinzu = (url) => {
+      if (!url) return;
+      const normal = normalizeListUrl(url);
+      if (!normal || normal === currentUrl) return;
+      if (!isTrustedNextPageUrl(currentUrl, url, true)) return;
+      if (liste.some((eintrag) => normalizeListUrl(eintrag) === normal)) return;
+      liste.push(url);
+    };
+
+    fuegeHinzu(primaryUrl);
+    fuegeHinzu(resolveNextTicketListUrl(currentUrl, startPage));
+    // Ohne Anlass (kein Pager, keine Suchseite) wird nichts geraten - sonst
+    // blinkt auf ruhigen Listen eine Fehlermeldung, obwohl es nichts zu laden gibt.
+    if (!schaetzen) return liste;
+    for (const name of ["SearchPage", "Page"]) {
+      fuegeHinzu(setUrlPageNumber(currentUrl, startPage + 1, name));
+    }
+    if (startHitStep > 0) {
+      const startHit = getStartHitFromUrl(currentUrl);
+      fuegeHinzu(replaceStartHit(currentUrl, startHit > 0 ? startHit + startHitStep : startHitStep));
+    }
+    return liste;
+  }
+
   function resolveNextTicketListUrl(currentUrl = normalizeListUrl(window.location.href), currentPage = 0) {
     const nextUrl = findNextTicketListUrl(document, currentUrl, currentPage);
     // A pager control can point back at the current page (e.g. a JS pager);
@@ -7563,7 +7595,11 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     }
 
     infiniteScrollState.loading = true;
-    setInfiniteScrollStatus(loadingPage ? `Weitere Tickets werden geladen … (Seite ${loadingPage})` : "Weitere Tickets werden geladen …", table);
+    infiniteScrollState.probiert.add(normalizeListUrl(loadUrl));
+    setInfiniteScrollStatus(
+      loadingPage ? `Weitere Tickets werden geladen … (Seite ${loadingPage})` : "Weitere Tickets werden geladen …",
+      table
+    );
 
     try {
       const response = await fetchTicketListPage(loadUrl);
@@ -7632,6 +7668,16 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // nicht klar, ob die Ansicht über Page= oder StartHit= blättert – dann
       // wird einmal die andere Variante probiert, bevor Schluss ist.
       if (addedCount === 0) {
+        // Die Adresse hat keine neuen Zeilen gebracht: naechste Variante
+        // probieren (anderer Seitenparameter). Erst wenn keine uebrig ist,
+        // gilt die Liste als vollstaendig.
+        const naechster = infiniteScrollState.kandidaten.shift();
+        if (naechster) {
+          infiniteScrollState.nextUrl = naechster;
+          infiniteScrollState.done = false;
+          infiniteScrollState.currentPage = loadedPage;
+          return;
+        }
         const alternative = infiniteScrollState.alternativeNextUrl;
         if (alternative) {
           infiniteScrollState.alternativeNextUrl = "";
@@ -7696,7 +7742,16 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // nicht zu erkennen, warum das Nachladen scheitert.
       document.documentElement.dataset.zhInfiniteScroll = `fehler|${infiniteScrollState.nextUrl}`;
 
-      if (infiniteScrollState.failCount >= INFINITE_SCROLL_MAX_FAILURES) {
+      const naechsterKandidat = infiniteScrollState.kandidaten.shift();
+      if (naechsterKandidat) {
+        // Diese Adresse ging daneben (z. B. unbekannter Parameter) - die
+        // naechste Variante probieren, ohne den Nutzer zu behelligen.
+        infiniteScrollState.nextUrl = naechsterKandidat;
+        infiniteScrollState.failCount = 0;
+        infiniteScrollState.nextRetryAt = 0;
+        infiniteScrollState.done = false;
+        setInfiniteScrollStatus("", table);
+      } else if (infiniteScrollState.failCount >= INFINITE_SCROLL_MAX_FAILURES) {
         infiniteScrollState.done = true;
         infiniteScrollState.nextUrl = "";
         setInfiniteScrollStatus("Weitere Tickets konnten nicht geladen werden. Bitte Seite neu laden.", table);
@@ -7735,29 +7790,17 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
     if (infiniteScrollState.enabledUrl !== currentUrl) {
       const startHitStep = inferStartHitStep(document, currentUrl);
-      let alternativeNextUrl = "";
       const startPage = getPageNumberFromUrl(currentUrl) ||
         getPageNumberFromStartHit(getStartHitFromUrl(currentUrl), startHitStep) || 1;
-      let nextUrl = resolveNextTicketListUrl(currentUrl, startPage);
-      if (!nextUrl && hasMoreTicketListPages(document, startPage)) {
-        nextUrl = deriveNextPageUrl(currentUrl, startPage, startHitStep);
-        alternativeNextUrl = nextUrl
-          ? deriveAlternativeNextUrl(currentUrl, startPage, startHitStep, nextUrl)
-          : "";
-      }
-      if (nextUrl && !isTrustedNextPageUrl(currentUrl, nextUrl)) nextUrl = "";
-
-    // Frische Suche: Die Ergebnisseite traegt oft KEINEN Seitenparameter, und
-    // manche Pager liefern gar keinen Link (nur Text). Dann wurde bisher nichts
-    // nachgeladen - erst ab Seite 2 ging es. Hier wird fuer Suchseiten einmal
-    // Seite 2 vorausberechnet; bringt sie keine neuen Zeilen, ist die Liste
-    // fertig und es erscheint keine Fehlermeldung.
-    if (!nextUrl && istSuchErgebnisSeite(currentUrl) && findTicketTable()) {
-      const kandidat = setUrlPageNumber(currentUrl, 2, seitenParameterName());
-      if (normalizeListUrl(kandidat) !== currentUrl && isTrustedNextPageUrl(currentUrl, kandidat, true)) {
-        nextUrl = kandidat;
-      }
-    }
+      const gibtEsWeitere = hasMoreTicketListPages(document, startPage);
+      const kandidaten = baueKandidaten(
+        currentUrl,
+        startPage,
+        startHitStep,
+        "",
+        gibtEsWeitere || istSuchErgebnisSeite(currentUrl)
+      );
+      const nextUrl = kandidaten.shift() || "";
       if (infiniteScrollState.pollTimer) window.clearInterval(infiniteScrollState.pollTimer);
       infiniteScrollState = {
         enabledUrl: currentUrl,
@@ -7774,7 +7817,8 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         seenFingerprints: new Set(),
         appendedTotal: 0,
         pageParamSupported: urlSupportsPageParam(currentUrl) || urlSupportsPageParam(nextUrl),
-        alternativeNextUrl,
+        kandidaten,
+        probiert: new Set(),
         startHitStep,
         pollTimer: 0
       };
@@ -7792,19 +7836,18 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         infiniteScrollState.done = true;
       } else {
         const startPage = infiniteScrollState.currentPage || getPageNumberFromUrl(currentUrl) || 1;
-        let alternativeNextUrl = "";
-        let nextUrl = resolveNextTicketListUrl(currentUrl, startPage);
-        if (!nextUrl && hasMoreTicketListPages(document, startPage)) {
-          nextUrl = deriveNextPageUrl(currentUrl, startPage, infiniteScrollState.startHitStep);
-          alternativeNextUrl = nextUrl
-            ? deriveAlternativeNextUrl(currentUrl, startPage, infiniteScrollState.startHitStep, nextUrl)
-            : "";
-        }
-        if (nextUrl && !isTrustedNextPageUrl(currentUrl, nextUrl)) nextUrl = "";
+        const kandidaten = baueKandidaten(
+          currentUrl,
+          startPage,
+          infiniteScrollState.startHitStep,
+          "",
+          hasMoreTicketListPages(document, startPage) || istSuchErgebnisSeite(currentUrl)
+        );
+        const nextUrl = kandidaten.shift() || "";
         if (nextUrl) {
           infiniteScrollState.currentPage = startPage;
           infiniteScrollState.nextUrl = nextUrl;
-          infiniteScrollState.alternativeNextUrl = alternativeNextUrl;
+          infiniteScrollState.kandidaten = kandidaten;
           infiniteScrollState.done = false;
           infiniteScrollState.resolveVersuche = 0;
           if (urlSupportsPageParam(nextUrl)) infiniteScrollState.pageParamSupported = true;
@@ -13275,15 +13318,30 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
           .filter(Boolean)
           .slice(0, 8)
       : [];
+    const url = normalizeListUrl(window.location.href);
+    const startPage = getPageNumberFromUrl(url) || 1;
+    let kandidaten = [];
+    try {
+      kandidaten = baueKandidaten(url, startPage, inferStartHitStep(document, url));
+    } catch (fehler) {
+      kandidaten = ["(Fehler beim Aufbau)"];
+    }
+
     return {
       listeErkannt: Boolean(tabelle),
       tabelleKlasse: tabelle ? tabelle.className || "(ohne Klasse)" : "",
       zeilen: tabelle ? tabelle.querySelectorAll("tbody tr").length : 0,
+      aktion: getActionFromUrl(url),
+      adresse: url,
+      seitenName: seitenParameterName(),
       pagerGefunden: Boolean(pager),
       pagerText: pager ? getElementText(pager).replace(/\s+/g, " ").trim().slice(0, 80) : "",
       pagerLinks: links,
       werkzeugleiste: Boolean(document.querySelector(".OverviewActions")),
       weitereSeiten: hasMoreTicketListPages(document),
+      // Was wuerde jetzt probiert? Damit laesst sich von aussen sehen, ob die
+      // Ableitung ueberhaupt eine Adresse findet - der Kern des Problems.
+      kandidaten,
       zustand: document.documentElement.dataset.zhInfiniteScroll || "(keiner)"
     };
   }

@@ -458,6 +458,13 @@
       if (daten.unendlich) {
         const u = daten.unendlich;
         zeilen.push(`  Liste erkannt: ${u.listeErkannt ? "ja" : "nein"} (${u.tabelleKlasse}, ${u.zeilen} Zeilen)`);
+        zeilen.push(`  Aktion: ${u.aktion || "?"}, Seitenparameter: ${u.seitenName || "?"}`);
+        zeilen.push(`  Adresse: ${u.adresse || "?"}`);
+        zeilen.push(
+          `  Kandidaten: ${
+            Array.isArray(u.kandidaten) && u.kandidaten.length ? u.kandidaten.join("  |  ") : "(keine)"
+          }`
+        );
         zeilen.push(`  Pager: ${u.pagerGefunden ? `"${u.pagerText}"` : "nicht gefunden"}`);
         zeilen.push(`  Werkzeugleiste (OverviewActions): ${u.werkzeugleiste ? "ja" : "nein"}`);
         zeilen.push(`  Weitere Seiten laut Pager: ${u.weitereSeiten ? "ja" : "nein"}, Zustand: ${u.zustand}`);
