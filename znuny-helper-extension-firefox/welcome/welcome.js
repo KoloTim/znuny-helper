@@ -9,6 +9,14 @@
 
   const releases = [
     {
+      version: "1.14.0",
+      items: [
+        "Der eigene Dunkelmodus wurde wieder entfernt – er konnte die Znuny-Oberfläche nicht zuverlässig umfärben.",
+        "Für dunkle Oberflächen bitte ein ausgereiftes Addon wie Dark Reader nutzen; die Weihnachtsdeko erkennt es weiterhin.",
+        "Alle anderen Funktionen bleiben unverändert, inklusive des Infinite-Scroll-Fixes für Suchergebnisse."
+      ]
+    },
+    {
       version: "1.13.5",
       items: [
         "Personen-Vorlagen behalten ihre eigenen Farben und ihre Schriftfarbe.",

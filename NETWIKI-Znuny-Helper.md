@@ -21,7 +21,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 | Punkt | Beschreibung |
 | --- | --- |
-| Aktuelle Version | 1.13.5 (Stand: 04.12.2026) |
+| Aktuelle Version | 1.14.0 (Stand: 07.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | `https://otrs.staff.hsrw/otrs/index.pl*` und `https://otrs.staff.hsrw/otrs/customer.pl*` (Kundenportal) |
@@ -96,7 +96,6 @@ Bis auf **EB Helper**, **Suchergebnisse im neuen Tab**, **Ton bei neuem Ticket**
 | Benachrichtigung | Ton bei neuem Ticket | Sound abspielen, sobald ein neues Ticket bei einem selbst gesperrt wird |
 | Saison | Weihnachtsmodus | Schnee, Girlande, Adventskranz, Tannenbaum, Glitzer – nur vom 1. November bis 25. Dezember; alle 30 Minuten fliegt der Weihnachtsmann vorbei |
 | Saison | Minispiele | Pinball (Baum), Pac-Man (Adventskranz), Logo Pong (Profilbild) – einzeln abschaltbar |
-| Darstellung | Dunkelmodus | Schaltet die Znuny-Oberfläche dunkel: Aus, „wie das System“ oder immer an. Eigene Palette statt Farbumkehrung, Statusfarben bleiben erhalten, Drucken bleibt hell |
 | Einstellungen | Alle Funktionen | Ein Knopf schaltet alles aus und holt den vorherigen Stand zurück |
 | Hilfe | Diagnose | Version, erkannte Seite, Einstellungen und letzte Meldungen für eine Fehlermeldung sammeln und kopieren |
 
@@ -272,45 +271,6 @@ Zu Tickets können lokale Notizen ergänzt werden. Diese Notizen werden im Brows
 
 Wichtig: Lokale Notizen sind nicht für andere Personen sichtbar und ersetzen keine interne Notiz im Znuny-Ticket.
 
-### Farbschemata
-
-Acht Schemata zur Auswahl (Popup, Feld **Farbschema**): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (echtes `#000000`, warme braun-orange Schrift), **Braun/Orange**, **Grün**, **Pink**, **Gelb/Gold** und **Rot**. Ein Wechsel wirkt sofort ohne Neuladen.
-
-Zusätzlich:
-
-- **Zwei Durchgänge:** erst werden helle Flächen abgedunkelt, dann wird die Schrift am **tatsächlichen Untergrund** ausgerichtet (Kontrast unter 4,5:1 wird korrigiert). Dadurch gibt es weder hellen Text auf weißer Fläche noch dunklen Text auf dunkler.
-- **Vorlagen-Knöpfe und Chips** behalten ihre Farbe: Kleine Bedienelemente werden weniger stark abgedunkelt als große Flächen, damit sie unterscheidbar bleiben.
-- **Verschachtelte Fenster** (Editor im Antwortfenster) werden rekursiv mitgefärbt – auch Rahmen im Rahmen.
-
-
-Alle Schemata sind auf Kontrast geprüft – der Regressionstest rechnet für jedes Schema nach und verlangt:
-
-| Prüfung | Vorgabe | Ergebnis (Blau … Grün) |
-| --- | --- | --- |
-| Text auf Karte | mind. 7:1 | 13,7 bis 14,4 |
-| Text auf Seitenfläche | mind. 7:1 | 14,9 bis 15,8 |
-| Links auf Karte | mind. 4,5:1 | 8,0 bis 9,8 |
-| gedämpfter Text auf Karte | mind. 4,5:1 | 7,5 bis 8,4 |
-
-### Was mit hellen Flächen passiert
-
-Statt weiße Kästen zu ignorieren, rechnet der Reparaturdurchlauf **jede** hell gebliebene Fläche in eine dunkle Variante **mit demselben Farbton** um: Aus hellgrün wird dunkelgrün, aus hellgelb dunkelgelb. Dadurch bleibt die Farbkodierung (Priorität, Status, Warnhinweise) erkennbar, und es bleibt kein weißer Kasten stehen. Zusätzlich:
-
-- **Helle Rahmen** werden abgedunkelt.
-- **Dunkle Schrift** auf dunklem Grund wird hell gesetzt; farbige Schrift (Warnungen) wird aufgehellt, statt sie zu verlieren.
-- **Diagramme** (Canvas) werden umgedreht – Fotos und Logos bleiben unberührt.
-- Beim Abschalten werden alle geänderten Werte **exakt zurückgesetzt**.
-
-### Kein weißes Aufblitzen
-
-Ein eigenes Vorlauf-Skript (`src/dark-early.js`) läuft **vor** allem anderen, liest den zuletzt gewählten Zustand aus `localStorage` und setzt Hintergrund und `color-scheme` sofort – die Seite erscheint dadurch von Anfang an dunkel, statt kurz weiß zu blitzen.
-
-### Fenster, Verläufe, Farbkodierung
-
-- **Eingebettete Fenster** (Priorisierung, Schnellantwort, Editor) sind eigene Dokumente. Sie werden mit eigenem Stylesheet und eigener Nachfärbung versorgt – auch wenn sie erst später entstehen (Prüfung alle 1,5 Sekunden).
-- **Verläufe** statt Farbflächen (Znuny und die Kategorie-Färbung nutzen `linear-gradient`) werden erkannt und mit abgedunkelt; Fotos und Logos bleiben unberührt.
-- **Kategorie-Farben** werden themabewusst abgedunkelt, sodass Chip-Beschriftungen lesbar bleiben und der Farbton erkennbar ist.
-
 ## Kundenportal (customer.pl)
 
 Im Kundenportal (`https://otrs.staff.hsrw/otrs/customer.pl`) ist bewusst nur **eine** Funktion aktiv: **Ticket-Kategorien**. Übersichten wie **Meine Tickets** oder **Firmentickets** bekommen damit dieselbe lokale Kategorisierung, farbige Markierung, automatische Erkennung und Notizfunktion wie die Agenten-Listen.
@@ -432,97 +392,9 @@ Die endgültige Prüfung und Korrektur der Gerätezeilen erfolgt auf der EB-Seit
 
 ## Dunkelmodus
 
-Im Popup unter **Darstellung** gibt es drei Stellungen: **Aus**, **Wie das System** und **Immer dunkel**. „Wie das System“ folgt der Betriebssystem-Einstellung und wechselt zur Laufzeit mit; „Immer dunkel“ ignoriert sie.
+Der Znuny Helper bringt **keinen eigenen Dunkelmodus** mit. Ein früherer Versuch (eigene Farbschemata, Nachfärben einzelner Flächen) wurde in Version 1.14.0 wieder entfernt: Die Znuny-Oberfläche ist zu vielfältig, um sie ohne Kenntnis ihrer CSS-Dateien zuverlässig umzufärben – es blieben immer einzelne weiße oder unlesbare Stellen.
 
-Technisch ist es **keine Farbumkehrung** (kein `filter: invert`) – die dreht Bilder, Logos und Statusfarben mit und sieht immer falsch aus. Stattdessen:
+**Empfehlung:** Für dunkle Oberflächen ein ausgereiftes Addon wie *Dark Reader* verwenden. Es arbeitet mit einem grundlegend anderen Verfahren (Invertieren der ganzen Seite, Bilder ausgenommen) und deckt damit auch Bereiche ab, die eine Erweiterung nicht kennt.
 
-- **Eigene Palette** über CSS-Variablen: Seitenfläche `#14161c`, Karten `#1b1e26`, Kopfleisten `#0f1117`, Text `#e6e9f0`, Links `#8ab4ff`.
-- **`color-scheme: dark`** – native Steuerelemente, Auswahlfelder und Bildlaufleisten werden dadurch automatisch mitgefärbt.
-- **Selektive Nachfärbung:** Ein Durchlauf färbt große grau/weiß gebliebene Flächen dunkel. Kleine oder farbige Flächen (Priorität, Status, Warnhinweise) behalten ihre Farbe und bekommen **dunklen Text** – die Bedeutung bleibt, und nichts steht hell auf hell.
-- **Fremde Dunkelmodi haben Vorrang:** Ist Dark Reader aktiv, hält sich der Znuny Helper zurück, statt doppelt abzudunkeln.
-- **Kein Aufblitzen:** Der zuletzt gewählte Zustand liegt in `localStorage` und wird sofort beim Seitenaufbau gesetzt.
-- **Drucken bleibt hell** (`@media print`), **eigene Rahmen** wie Schnellantwort und Editor werden mitgefärbt.
+Die Weihnachtsdeko erkennt Dark Reader weiterhin und wählt dann ihre eigene, dunklere Palette – die beiden Addons stören sich also nicht.
 
-Nachgemessen im Klick-Test `dunkelmodus-an`: Text-zu-Grund-Kontrast **14,9:1**, schwächster Textkontrast **8:1**, keine hell gebliebenen Kästen, kein Text unter 3:1.
-
-## Diagnose
-
-Unter **Hilfe und Diagnose** im Popup sitzt der Knopf **Diagnose kopieren**. Er sammelt in einem Bericht:
-
-- Version der Erweiterung
-- erkannte Seitenart (Ticketliste, Ticketansicht, Suche, Kundenportal) mit Adresse und Titel
-- die erkannte Ticketliste: Anzahl der Zeilen, die Spaltennamen und die Spalte, in der die Ticketnummer steht
-- alle Einstellungen mit ihrem aktuellen Wert
-- die Belegung des lokalen Speichers je Schlüssel
-- die letzten 20 Warnungen und Fehler der geöffneten Seite
-
-Der Bericht wird im Popup angezeigt und gleichzeitig in die Zwischenablage kopiert; er lässt sich damit direkt in eine Fehlermeldung einfügen. Er entsteht **ausschließlich lokal**: kein Netzwerkzugriff, keine Änderung an Einstellungen. Enthalten sind keine Zugangsdaten, aber die Adresse der geöffneten Seite und – falls in einer Fehlermeldung sichtbar – Ticketnummern aus der Liste.
-
-## Fehlermeldungen und Verbesserungsvorschläge
-
-Das Addon hat bewusst **keinen öffentlichen Meldeweg** im Popup: Da es über die Store-Direktlinks von überall installiert werden kann, würde ein offen sichtbarer Bug-Link (z. B. eine interne Mailadresse) auch Meldungen von außerhalb der Hochschule anziehen. Rückmeldungen laufen daher über die üblichen internen Wege.
-
-Für eine hilfreiche Fehlermeldung bitte notieren:
-
-- verwendeter Browser
-- betroffene Znuny-Seite
-- Ticketnummer, falls sinnvoll
-- was erwartet wurde
-- was tatsächlich passiert ist
-- am einfachsten zusätzlich den Bericht aus **Hilfe und Diagnose → Diagnose kopieren**
-
-## Datenschutz und Speicherung
-
-Das Addon speichert bestimmte Informationen lokal im Browser:
-
-- aktivierte/deaktivierte Funktionen
-- lokale Ticketkategorien
-- lokale Ticketnotizen
-- Suchhistorie
-- Antwort-Entwürfe aus der Schnellantwort (als Editor-Inhalt, inklusive Formatierung)
-- Liste der zuletzt bekannten gesperrten Ticketnummern (für "Ton bei neuem Ticket")
-- ausgewählter bzw. selbst hochgeladener Benachrichtigungston
-
-Diese Informationen werden nicht automatisch in Znuny geschrieben und nicht automatisch an andere Personen übertragen.
-
-Ausnahme: Beim EB Helper werden erkannte Hardwaredaten an die lokale EB-Seite übergeben, wenn die Empfangsbestätigung erstellt wird.
-
-## Grenzen und bekannte Hinweise
-
-- Das Addon verändert die Znuny-Oberfläche im Browser, nicht das Znuny-System selbst.
-- Lokale Kategorien und Notizen sind nur im jeweiligen Browserprofil verfügbar.
-- Nach Addon-Updates sollte die Erweiterung neu geladen und die Znuny-Seite aktualisiert werden.
-- Wenn Znuny seine HTML-Struktur ändert, können einzelne Funktionen Anpassungen benötigen.
-- Manuell geladene Firefox-Erweiterungen sind nur temporär aktiv (siehe Installation); für Dauerbetrieb wird die Store-Version benötigt.
-- "Ton bei neuem Ticket" funktioniert nur, solange ein Znuny-Tab in einem Browser mit installierter Erweiterung geöffnet ist; bei komplett geschlossenem Browser gibt es keine Benachrichtigung.
-
-## Deaktivieren einzelner Funktionen
-
-### Alle Funktionen auf einmal
-
-Oben im Popup sitzt der Schalter **Alle Funktionen**:
-
-- **Alle aus** schaltet jede Ein/Aus-Funktion ab und **merkt sich den Stand**.
-- Der Knopf heißt danach **Stand zurückholen** und stellt genau den vorherigen Zustand wieder her – Funktionen, die vorher aus waren, bleiben aus.
-- Der gemerkte Stand liegt im lokalen Speicher und übersteht das Schließen des Popups.
-
-Zahlenwerte (etwa die Tage der Warten-Schnellauswahl oder die Auswahl des Tons) bleiben dabei unangetastet.
-
-Alle Hauptfunktionen können im Addon-Popup einzeln ein- oder ausgeschaltet werden.
-
-Empfehlung bei Problemen:
-
-1. Betroffene Funktion im Popup deaktivieren.
-2. Znuny-Seite neu laden.
-3. Prüfen, ob das Problem weiterhin besteht.
-4. Problem intern melden.
-
-## Zuständigkeit und Pflege
-
-Das Addon ist als Arbeitserleichterung für das Znuny-Ticketsystem gedacht. Fehler, Verbesserungsvorschläge und neue Funktionsideen können intern gemeldet werden.
-
-Vor größeren Änderungen sollte geprüft werden, ob die Änderung für mehrere Nutzerinnen und Nutzer sinnvoll ist und ob sie die normale Znuny-Bedienung nicht beeinträchtigt.
-
-## Belohnung fürs Bis-hierhin-Lesen
-
-Wer die Doku tatsächlich komplett durchgelesen hat, verdient eine kleine Belohnung: Im Znuny halte die Maus für 3 Sekunden über das eigene Profilsymbol oben links (die Kreis-Initialen), ohne zu klicken – dort versteckt sich **Logo Pong**, ein kleines Minispiel mit dem HSRW-Logo als Schläger. Viel Spaß!

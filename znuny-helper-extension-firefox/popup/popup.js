@@ -24,12 +24,8 @@
     christmasMode: true,
     minigames: true,
     pacmanDifficulty: "normal",
-    darkMode: "aus",
-    darkTheme: "blau"
   };
 
-  const DARK_MODI = ["aus", "system", "an"];
-  const DARK_THEMEN = ["blau", "grau", "oled", "braun", "gruen", "pink", "gelb", "rot"];
 
   const PACMAN_STUFEN = ["leicht", "normal", "schwer"];
 
@@ -134,17 +130,7 @@
     settings.pendingDatePresets = parsePendingPresets(pendingPresetsInput.value);
     settings.pendingDateDefaultDays = parsePendingDefaultDays(pendingDefaultInput.value);
     settings.pacmanDifficulty = lesePacmanStufe(form.elements.pacmanDifficulty?.value);
-    settings.darkMode = leseDarkModus(form.elements.darkMode?.value);
-    settings.darkTheme = leseDarkTheme(form.elements.darkTheme?.value);
     return settings;
-  }
-
-  function leseDarkTheme(wert) {
-    return DARK_THEMEN.includes(wert) ? wert : DEFAULT_SETTINGS.darkTheme;
-  }
-
-  function leseDarkModus(wert) {
-    return DARK_MODI.includes(wert) ? wert : DEFAULT_SETTINGS.darkMode;
   }
 
   function lesePacmanStufe(wert) {
@@ -155,8 +141,6 @@
     Object.entries(settings).forEach(([key, value]) => {
       if (key === "pendingDatePresets" || key === "pendingDateDefaultDays") return;
       if (key === "pacmanDifficulty") return;
-      if (key === "darkMode") return;
-      if (key === "darkTheme") return;
       if (form.elements[key]) {
         form.elements[key].checked = Boolean(value);
       }
@@ -166,13 +150,6 @@
       form.elements.pacmanDifficulty.value = lesePacmanStufe(settings.pacmanDifficulty);
     }
 
-    if (form.elements.darkMode) {
-      form.elements.darkMode.value = leseDarkModus(settings.darkMode);
-    }
-
-    if (form.elements.darkTheme) {
-      form.elements.darkTheme.value = leseDarkTheme(settings.darkTheme);
-    }
 
     const presets = Array.isArray(settings.pendingDatePresets) && settings.pendingDatePresets.length
       ? settings.pendingDatePresets
@@ -475,22 +452,6 @@
       );
       if (daten.ticketliste.spalten.length) {
         zeilen.push(`Spalten: ${daten.ticketliste.spalten.join(" | ")}`);
-      }
-      zeilen.push("");
-      zeilen.push("Dunkelmodus:");
-      if (daten.dunkel) {
-        const d = daten.dunkel;
-        zeilen.push(`  Einstellung: ${d.modus}, aktiv: ${d.aktiv ? "ja" : "nein"} (${d.grund || "-"})`);
-        zeilen.push(`  System meldet dunkel: ${d.systemDunkel ? "ja" : "nein"}, anderes Addon (Dark Reader): ${d.darkReader ? "ja" : "nein"}`);
-        zeilen.push(`  Nachgefaerbte Kaesten: ${d.nachgefaerbt}`);
-        if (Array.isArray(d.helle) && d.helle.length) {
-          zeilen.push("  Noch helle Flächen:");
-          d.helle.forEach((eintrag) => zeilen.push(`    ${eintrag}`));
-        } else {
-          zeilen.push("  Noch helle Flächen: keine");
-        }
-      } else {
-        zeilen.push("  keine Angabe (aeltere Version?)");
       }
       zeilen.push("");
       zeilen.push("Nachladen (Infinite Scroll):");

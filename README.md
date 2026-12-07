@@ -21,7 +21,7 @@ Das Addon richtet sich an Mitarbeitende, die regelmäßig im Znuny-Ticketsystem 
 
 | Punkt | Beschreibung |
 | --- | --- |
-| Aktuelle Version | 1.13.5 (Stand: 04.12.2026) |
+| Aktuelle Version | 1.14.0 (Stand: 07.12.2026) |
 | Typ | Browser-Erweiterung / WebExtension (Manifest V3) |
 | Unterstützte Browser | Google Chrome, Microsoft Edge, Firefox (ab Version 140) |
 | Zielsystem | `https://otrs.staff.hsrw/otrs/index.pl*` und `https://otrs.staff.hsrw/otrs/customer.pl*` (Kundenportal) |
@@ -96,7 +96,6 @@ Bis auf **EB Helper**, **Suchergebnisse im neuen Tab**, **Ton bei neuem Ticket**
 | Benachrichtigung | Ton bei neuem Ticket | Sound abspielen, sobald ein neues Ticket bei einem selbst gesperrt wird |
 | Saison | Weihnachtsmodus | Schnee, Girlande, Adventskranz, Tannenbaum, Glitzer – nur vom 1. November bis 25. Dezember; alle 30 Minuten fliegt der Weihnachtsmann vorbei |
 | Saison | Minispiele | Pinball (Baum), Pac-Man (Adventskranz), Logo Pong (Profilbild) – einzeln abschaltbar |
-| Darstellung | Dunkelmodus | Schaltet die Znuny-Oberfläche dunkel: Aus, „wie das System" oder immer an. Eigene Palette statt Farbumkehrung, Statusfarben bleiben erhalten, Drucken bleibt hell |
 | Einstellungen | Alle Funktionen | Ein Knopf schaltet alles aus und holt den vorherigen Stand zurück |
 | Hilfe | Diagnose | Version, erkannte Seite, Einstellungen und letzte Meldungen für eine Fehlermeldung sammeln und kopieren |
 
@@ -274,60 +273,11 @@ Zu Tickets können lokale Notizen ergänzt werden. Diese Notizen werden im Brows
 
 ## Dunkelmodus
 
-Im Popup unter **Darstellung** gibt es drei Stellungen: **Aus**, **Wie das System** und **Immer dunkel**. „Wie das System" folgt der Betriebssystem-Einstellung und wechselt zur Laufzeit mit, sobald Windows oder macOS umschaltet; „Immer dunkel" ignoriert die Systemeinstellung.
+Der Znuny Helper bringt **keinen eigenen Dunkelmodus** mit. Ein früherer Versuch (eigene Farbschemata, Nachfärben einzelner Flächen) wurde in Version 1.14.0 wieder entfernt: Die Znuny-Oberfläche ist zu vielfältig, um sie ohne Kenntnis ihrer CSS-Dateien zuverlässig umzufärben – es blieben immer einzelne weiße oder unlesbare Stellen.
 
-Technisch ist es **keine Farbumkehrung** (kein `filter: invert`) – die dreht Bilder, Logos und Statusfarben mit und sieht immer falsch aus. Stattdessen:
+**Empfehlung:** Für dunkle Oberflächen ein ausgereiftes Addon wie *Dark Reader* verwenden. Es arbeitet mit einem grundlegend anderen Verfahren (Invertieren der ganzen Seite, Bilder ausgenommen) und deckt damit auch Bereiche ab, die eine Erweiterung nicht kennt.
 
-- **Eigene Palette** über CSS-Variablen: Seitenfläche `#14161c`, Karten `#1b1e26`, Kopfleisten `#0f1117`, Text `#e6e9f0`, Links `#8ab4ff`.
-- **`color-scheme: dark`** – damit werden native Steuerelemente, Auswahlfelder, Bildlaufleisten und Standardflächen automatisch mitgefärbt, ohne jede einzeln nachzubauen.
-- **Selektive Nachfärbung:** Ein Durchlauf sucht große, grau/weiß gebliebene Flächen und färbt sie dunkel. Kleine oder farbige Flächen (Priorität, Status, Warnhinweise) behalten ihre Farbe und bekommen stattdessen **dunklen Text**, damit die Bedeutung erhalten bleibt und nichts hell-auf-hell steht.
-- **Fremde Dunkelmodi haben Vorrang:** Ist Dark Reader aktiv, hält sich der Znuny Helper zurück, statt doppelt abzudunkeln.
-- **Kein Aufblitzen:** Der zuletzt gewählte Zustand liegt in `localStorage` und wird beim Seitenaufbau sofort gesetzt; die endgültige Entscheidung folgt, sobald die Einstellungen geladen sind.
-- **Drucken bleibt hell:** Eine `@media print`-Regel setzt Papiervorlagen auf Schwarz auf Weiß zurück.
-- **Eigene Rahmen** (Schnellantwort, Editor) werden mitgefärbt, sofern sie zur selben Herkunft gehören.
-
-Der Zustand steht im Bericht unter **Hilfe und Diagnose** (`Dunkelmodus:` mit Einstellung, Systemmeldung, Dark-Reader-Erkennung und Anzahl nachgefärbter Kästen).
-
-Nachgemessen im Klick-Test `dunkelmodus-an`: Text-zu-Grund-Kontrast **14,9:1**, schwächster Textkontrast **8:1**, **keine** hell gebliebenen Kästen, **kein** Text unter 3:1 – und die Statusfarbe einer Tabellenzelle bleibt unverändert.
-
-### Farbschemata
-
-Acht Schemata zur Auswahl (Popup, Feld **Farbschema**): **Dunkles Blau** (Standard), **Dunkles Grau**, **OLED-Schwarz** (echtes `#000000`, warme braun-orange Schrift), **Braun/Orange**, **Grün**, **Pink**, **Gelb/Gold** und **Rot**. Ein Wechsel wirkt sofort ohne Neuladen.
-
-Zusätzlich:
-
-- **Zwei Durchgänge:** erst werden helle Flächen abgedunkelt, dann wird die Schrift am **tatsächlichen Untergrund** ausgerichtet (Kontrast unter 4,5:1 wird korrigiert). Dadurch gibt es weder hellen Text auf weißer Fläche noch dunklen Text auf dunkler.
-- **Vorlagen-Knöpfe und Chips** behalten ihre Farbe: Kleine Bedienelemente werden weniger stark abgedunkelt als große Flächen, damit sie unterscheidbar bleiben.
-- **Verschachtelte Fenster** (Editor im Antwortfenster) werden rekursiv mitgefärbt – auch Rahmen im Rahmen.
-
-
-Alle Schemata sind auf Kontrast geprüft – der Regressionstest rechnet für jedes Schema nach und verlangt:
-
-| Prüfung | Vorgabe | Ergebnis (Blau … Grün) |
-| --- | --- | --- |
-| Text auf Karte | mind. 7:1 | 13,7 bis 14,4 |
-| Text auf Seitenfläche | mind. 7:1 | 14,9 bis 15,8 |
-| Links auf Karte | mind. 4,5:1 | 8,0 bis 9,8 |
-| gedämpfter Text auf Karte | mind. 4,5:1 | 7,5 bis 8,4 |
-
-### Was mit hellen Flächen passiert
-
-Statt weiße Kästen zu ignorieren, rechnet der Reparaturdurchlauf **jede** hell gebliebene Fläche in eine dunkle Variante **mit demselben Farbton** um: Aus hellgrün wird dunkelgrün, aus hellgelb dunkelgelb. Dadurch bleibt die Farbkodierung (Priorität, Status, Warnhinweise) erkennbar, und es bleibt kein weißer Kasten stehen. Zusätzlich:
-
-- **Helle Rahmen** werden abgedunkelt.
-- **Dunkle Schrift** auf dunklem Grund wird hell gesetzt; farbige Schrift (Warnungen) wird aufgehellt, statt sie zu verlieren.
-- **Diagramme** (Canvas) werden umgedreht – Fotos und Logos bleiben unberührt.
-- Beim Abschalten werden alle geänderten Werte **exakt zurückgesetzt**.
-
-### Kein weißes Aufblitzen
-
-Ein eigenes Vorlauf-Skript (`src/dark-early.js`) läuft **vor** allem anderen, liest den zuletzt gewählten Zustand aus `localStorage` und setzt Hintergrund und `color-scheme` sofort – die Seite erscheint dadurch von Anfang an dunkel, statt kurz weiß zu blitzen.
-
-### Fenster, Verläufe, Farbkodierung
-
-- **Eingebettete Fenster** (Priorisierung, Schnellantwort, Editor) sind eigene Dokumente. Sie werden mit eigenem Stylesheet und eigener Nachfärbung versorgt – auch wenn sie erst später entstehen (Prüfung alle 1,5 Sekunden).
-- **Verläufe** statt Farbflächen (Znuny und die Kategorie-Färbung nutzen `linear-gradient`) werden erkannt und mit abgedunkelt; Fotos und Logos bleiben unberührt.
-- **Kategorie-Farben** werden themabewusst abgedunkelt, sodass Chip-Beschriftungen lesbar bleiben und der Farbton erkennbar ist.
+Die Weihnachtsdeko erkennt Dark Reader weiterhin und wählt dann ihre eigene, dunklere Palette – die beiden Addons stören sich also nicht.
 
 ## Kundenportal (customer.pl)
 

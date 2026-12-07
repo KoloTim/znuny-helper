@@ -61,11 +61,6 @@
     christmasMode: true,
     minigames: true,
     pacmanDifficulty: "normal",
-    // "aus" | "system" | "an" - Standard ist aus, damit niemand ohne Zutun
-    // eine dunkle Oberflaeche bekommt.
-    darkMode: "aus",
-    // blau | grau | oled | braun | gruen | pink | gelb | rot
-    darkTheme: "blau"
   };
 
   const BUILTIN_TICKET_SOUNDS = [
@@ -323,32 +318,15 @@
     syncSet("local", { [CATEGORY_CONFIG_KEY]: categoryConfig });
   }
 
-  // Im Dunkelmodus wird die Kategoriefarbe abgedunkelt, damit sie zum Theme
-  // passt und die Beschriftung lesbar bleibt; der Farbton bleibt erkennbar.
-  function kategorieFarbe(color) {
-    const hex = String(color || "").trim();
-    if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
-    if (!dunkelZustand.aktiv) return hex;
-    const rgb = leseFarbe(hex);
-    if (!rgb) return hex;
-    const dunkel = dunkleVariante(rgb, dunkelZustand.thema);
-    return "#" + dunkel.map((wert) => wert.toString(16).padStart(2, "0")).join("");
-  }
 
   function setProtectedFill(element, color) {
     // Dark Reader (and similar recoloring extensions) rewrite plain background-color,
     // which flattens all category colors to the same dark tone. A same-stop gradient
     // renders identically but is generally left alone by those extensions, so the
     // category colors stay distinguishable.
-    const farbe = color ? kategorieFarbe(color) : "";
     element.style.background = "";
     element.style.backgroundColor = "";
-    element.style.backgroundImage = farbe ? `linear-gradient(${farbe}, ${farbe})` : "";
-    // Eigene Faerbung markieren: Der Dunkelmodus laesst sie in Ruhe, sonst
-    // wuerde sie ein zweites Mal abgedunkelt.
-    if (farbe) element.setAttribute("data-zh-dark-eigen", "1");
-    else element.removeAttribute("data-zh-dark-eigen");
-    element.setAttribute("data-zh-dark-tint", "1");
+    element.style.backgroundImage = color ? `linear-gradient(${color}, ${color})` : "";
   }
 
   function getReadableTextColor(hexColor) {
@@ -8488,7 +8466,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       const manualCategory = getManualCategory(ticketId);
       const group = groups.find((item) => item.id === effectiveCategory) || groups[0];
 
-      const textColor = group.color ? getReadableTextColor(kategorieFarbe(group.color)) : "";
+      const textColor = group.color ? getReadableTextColor(group.color) : "";
       setProtectedFill(caseCell, group.color);
       caseCell.style.fontWeight = "";
       caseCell.style.color = textColor;
@@ -8502,7 +8480,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         const marker = isAuto && group.id ? " (Vorschlag)" : "";
         badge.textContent = (group.id ? group.short : "Keine") + marker;
         setProtectedFill(badge, group.color || "#eeeeee");
-        badge.style.color = group.color ? getReadableTextColor(kategorieFarbe(group.color)) : "#111";
+        badge.style.color = group.color ? getReadableTextColor(group.color) : "#111";
         badge.classList.toggle("zh-badge-auto", isAuto && Boolean(group.id));
         badge.title = isAuto
           ? "Automatisch erkannt - ungeprüfter Vorschlag. Zum Bestätigen/Ändern die Auswahl nutzen."
@@ -10055,397 +10033,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       <path d="M12 0 L13.6 9.2 L24 12 L13.6 14.8 L12 24 L10.4 14.8 L0 12 L10.4 9.2 Z"/>
     </svg>`).join("");
 
-  // Erkennt Addons, die die Farben der Seite umschreiben (vor allem Dark
-  // Reader). Deren Spuren sind eindeutig: eigene Stil-Elemente mit der Klasse
-  // "darkreader" oder die Variable --darkreader-neutral-background.
-  function darkReaderAktiv() {
-    const wurzel = document.documentElement;
-    if (!wurzel) return false;
-    if (wurzel.hasAttribute("data-darkreader-scheme")) return true;
-    if (document.querySelector('style.darkreader, style.darkreader--sync, style.darkreader--fallback, meta[name="darkreader"]')) {
-      return true;
-    }
-    try {
-      const wert = getComputedStyle(wurzel).getPropertyValue("--darkreader-neutral-background");
-      if (wert && wert.trim()) return true;
-    } catch (fehler) {
-      // getComputedStyle kann waehrend des Seitenaufbaus kurz scheitern.
-    }
-    return false;
-  }
 
-  // ---------------- Dunkelmodus ----------------
-  //
-  // Eigener Dunkelmodus statt Farbumkehrung: Eine Umkehrung per Filter dreht
-  // auch Bilder, Logos und Statusfarben um. Hier gilt stattdessen:
-  //   1. Eine Farbpalette je Theme setzt die grossen Flaechen der Oberflaeche.
-  //   2. "color-scheme: dark" faerbt native Steuerelemente und Bildlaufleisten.
-  //   3. Ein Reparaturdurchlauf rechnet JEDE hell gebliebene Flaeche in eine
-  //      dunkle Variante mit gleichem Farbton um (aus hellrosa wird dunkelrosa).
-  //      Dadurch bleibt die Farbkodierung von Prioritaet und Status erhalten,
-  //      und es bleibt keine weisse Flaeche stehen.
-  //   4. Helle Rahmen werden mit abgedunkelt.
-  //
-  // Die Paletten sind auf Kontrast geprueft: Text auf Flaeche ueber 7:1,
-  // Links ueber 4,5:1 (WCAG AA) - der Regressionstest rechnet das nach.
-  const DUNKEL_THEMEN = {
-    blau: {
-      name: "Dunkles Blau",
-      bg: "#0d1420",
-      surface: "#131c2b",
-      surface2: "#1a2536",
-      input: "#0a1018",
-      border: "#2b3a52",
-      text: "#dce6f5",
-      textLeise: "#9fb0c8",
-      akzent: "#6fa8ff",
-      akzentHell: "#a9caff"
-    },
-    grau: {
-      name: "Dunkles Grau",
-      bg: "#17171a",
-      surface: "#1f2023",
-      surface2: "#282a2e",
-      input: "#121214",
-      border: "#3a3d43",
-      text: "#e8e9ec",
-      textLeise: "#a9acb3",
-      akzent: "#9dc1f0",
-      akzentHell: "#c3dbff"
-    },
-    oled: {
-      name: "OLED-Schwarz (warm)",
-      bg: "#000000",
-      surface: "#0a0806",
-      surface2: "#14100c",
-      input: "#050403",
-      border: "#3a2c1f",
-      // Warme Schrift statt reinem Weiss - so gewuenscht, schont die Augen
-      // auf OLED und passt zum Braun/Orange-Schema.
-      text: "#f0cfa4",
-      textLeise: "#c9a97e",
-      akzent: "#ffb570",
-      akzentHell: "#ffd2a3"
-    },
-    braun: {
-      name: "Braun/Orange",
-      bg: "#171009",
-      surface: "#20160d",
-      surface2: "#2b1e12",
-      input: "#120c07",
-      border: "#46321f",
-      text: "#f2e6d6",
-      textLeise: "#c0a88d",
-      akzent: "#f0a95e",
-      akzentHell: "#ffc999"
-    },
-    gruen: {
-      name: "Grün",
-      bg: "#0b1510",
-      surface: "#10201a",
-      surface2: "#172b22",
-      input: "#070f0b",
-      border: "#2b4437",
-      text: "#dff0e6",
-      textLeise: "#9cb8a8",
-      akzent: "#6fd6a0",
-      akzentHell: "#a5f0c6"
-    },
-    pink: {
-      name: "Pink",
-      bg: "#1a0f16",
-      surface: "#24141d",
-      surface2: "#301a26",
-      input: "#140a10",
-      border: "#4a2b3a",
-      text: "#f7e3ec",
-      textLeise: "#c9a3b6",
-      akzent: "#ff8fc0",
-      akzentHell: "#ffb9d8"
-    },
-    gelb: {
-      name: "Gelb/Gold",
-      bg: "#16130a",
-      surface: "#1f1b0e",
-      surface2: "#2a2413",
-      input: "#110e07",
-      border: "#453b1c",
-      text: "#f6efd8",
-      textLeise: "#c9bb90",
-      akzent: "#ffcf5c",
-      akzentHell: "#ffe39b"
-    },
-    rot: {
-      name: "Rot",
-      bg: "#170d0d",
-      surface: "#211212",
-      surface2: "#2d1919",
-      input: "#120808",
-      border: "#4a2626",
-      text: "#f7e2e2",
-      textLeise: "#c69a9a",
-      akzent: "#ff8a80",
-      akzentHell: "#ffb3ab"
-    }
-  };
-
-  const DUNKEL_THEMEN_LISTE = ["blau", "grau", "oled", "braun", "gruen", "pink", "gelb", "rot"];
-  const DUNKEL_MODI = ["aus", "system", "an"];
-  const DUNKEL_MERKER = "zhDarkModus";
-  const DUNKEL_THEMA_MERKER = "zhDarkThema";
-
-  function dunkelThemeFarben(theme) {
-    return DUNKEL_THEMEN[DUNKEL_THEMEN_LISTE.includes(theme) ? theme : "blau"];
-  }
-
-  // Das Stylesheet wird aus der Palette gebaut, damit die Regeln fuer alle
-  // Themes gleich bleiben und nur die Farbwerte wechseln.
-  function dunkelCss(theme) {
-    const f = dunkelThemeFarben(theme);
-    return `
-    :root[data-zh-dark] {
-      color-scheme: dark;
-      --zh-dm-bg: ${f.bg};
-      --zh-dm-surface: ${f.surface};
-      --zh-dm-surface-2: ${f.surface2};
-      --zh-dm-input: ${f.input};
-      --zh-dm-border: ${f.border};
-      --zh-dm-text: ${f.text};
-      --zh-dm-text-leise: ${f.textLeise};
-      --zh-dm-accent: ${f.akzent};
-      background-color: var(--zh-dm-bg) !important;
-    }
-    :root[data-zh-dark] body {
-      background-color: var(--zh-dm-bg) !important;
-      color: var(--zh-dm-text) !important;
-    }
-    :root[data-zh-dark] #MainBox,
-    :root[data-zh-dark] .MainBox,
-    :root[data-zh-dark] #Content,
-    :root[data-zh-dark] .Content,
-    :root[data-zh-dark] #Center,
-    :root[data-zh-dark] .Center,
-    :root[data-zh-dark] .ContentColumn,
-    :root[data-zh-dark] .SidebarColumn,
-    :root[data-zh-dark] .WidgetSimple,
-    :root[data-zh-dark] .Sidebar .WidgetSimple {
-      background-color: var(--zh-dm-surface) !important;
-      color: var(--zh-dm-text) !important;
-      border-color: var(--zh-dm-border) !important;
-    }
-    :root[data-zh-dark] #Header,
-    :root[data-zh-dark] #ToolBar,
-    :root[data-zh-dark] #Footer,
-    :root[data-zh-dark] .Header,
-    :root[data-zh-dark] .Footer,
-    :root[data-zh-dark] #Navigation,
-    :root[data-zh-dark] .Navigation {
-      background-color: var(--zh-dm-surface-2) !important;
-      color: var(--zh-dm-text) !important;
-      border-color: var(--zh-dm-border) !important;
-    }
-    :root[data-zh-dark] table,
-    :root[data-zh-dark] table.Overview,
-    :root[data-zh-dark] .TableLike {
-      background-color: transparent !important;
-      color: inherit !important;
-      border-color: var(--zh-dm-border) !important;
-    }
-    :root[data-zh-dark] th,
-    :root[data-zh-dark] .OverviewHeader,
-    :root[data-zh-dark] thead td {
-      background-color: var(--zh-dm-surface-2) !important;
-      color: var(--zh-dm-text) !important;
-      border-color: var(--zh-dm-border) !important;
-    }
-    :root[data-zh-dark] td,
-    :root[data-zh-dark] tbody tr,
-    :root[data-zh-dark] .Overview tbody td {
-      border-color: var(--zh-dm-border) !important;
-    }
-    :root[data-zh-dark] input:not([type="checkbox"]):not([type="radio"]),
-    :root[data-zh-dark] select,
-    :root[data-zh-dark] textarea,
-    :root[data-zh-dark] button,
-    :root[data-zh-dark] .Button,
-    :root[data-zh-dark] .btn {
-      background-color: var(--zh-dm-input) !important;
-      color: var(--zh-dm-text) !important;
-      border: 1px solid var(--zh-dm-border) !important;
-    }
-    /* Felder, die Znuny als "gefuellt" oder gesperrt markiert, werden sonst
-       hell hinterlegt - genau die grauen Kaesten nach dem Einsetzen einer
-       Vorlage. Deshalb hier mit hoeherer Spezifitaet und ohne Abschwaechung. */
-    :root[data-zh-dark] .Field input,
-    :root[data-zh-dark] .Field select,
-    :root[data-zh-dark] .Field textarea,
-    :root[data-zh-dark] .Value input,
-    :root[data-zh-dark] .Value select,
-    :root[data-zh-dark] .Value textarea,
-    :root[data-zh-dark] input:disabled,
-    :root[data-zh-dark] input[readonly],
-    :root[data-zh-dark] textarea:disabled,
-    :root[data-zh-dark] textarea[readonly],
-    :root[data-zh-dark] select:disabled,
-    :root[data-zh-dark] .Field input:disabled,
-    :root[data-zh-dark] .Field input[readonly] {
-      background-color: var(--zh-dm-input) !important;
-      color: var(--zh-dm-text) !important;
-      opacity: 1 !important;
-      -webkit-text-fill-color: var(--zh-dm-text) !important;
-    }
-    /* Gesperrte Felder werden von Znuny zusaetzlich blass gerechnet
-       (opacity/filter). Ohne das Zuruecknehmen bleibt die Schrift kaum
-       sichtbar - genau der ausgewaschene Eindruck. */
-    :root[data-zh-dark] input:disabled,
-    :root[data-zh-dark] select:disabled,
-    :root[data-zh-dark] textarea:disabled,
-    :root[data-zh-dark] input[readonly],
-    :root[data-zh-dark] select[readonly],
-    :root[data-zh-dark] textarea[readonly] {
-      opacity: 1 !important;
-      filter: none !important;
-      color: var(--zh-dm-text) !important;
-      -webkit-text-fill-color: var(--zh-dm-text) !important;
-    }
-    /* Die aufgeklappte Liste eines Auswahlfelds zeichnet der Browser selbst.
-       Sie wird nur dunkel, wenn das Feld color-scheme: dark traegt; zusaetzlich
-       werden die Eintraege gesetzt. */
-    :root[data-zh-dark] select,
-    :root[data-zh-dark] input,
-    :root[data-zh-dark] textarea {
-      color-scheme: dark !important;
-    }
-    /* Znuny schreibt die Werte teils als Platzhalter in die Felder. Der wird
-       vom Browser mit eigener, blasser Farbe gezeichnet - genau der kaum
-       lesbare Text in den Einstellungen. */
-    :root[data-zh-dark] ::placeholder,
-    :root[data-zh-dark] .Field ::placeholder,
-    :root[data-zh-dark] input::placeholder,
-    :root[data-zh-dark] textarea::placeholder {
-      color: var(--zh-dm-text-leise) !important;
-      opacity: 1 !important;
-    }
-    :root[data-zh-dark] option,
-    :root[data-zh-dark] optgroup {
-      background-color: var(--zh-dm-input) !important;
-      color: var(--zh-dm-text) !important;
-    }
-    :root[data-zh-dark] input::placeholder,
-    :root[data-zh-dark] textarea::placeholder {
-      color: var(--zh-dm-text-leise) !important;
-    }
-    /* Eigene Faerbung (Personen-Vorlagen, Kategorie-Chips) bleibt unberuehrt -
-       sonst ueberschreibt die Linkfarbe die Farben der Vorlagen. */
-    :root[data-zh-dark] a:not([data-zh-dark-eigen]),
-    :root[data-zh-dark] a:not([data-zh-dark-eigen]):visited {
-      color: var(--zh-dm-accent) !important;
-    }
-    :root[data-zh-dark] a:hover,
-    :root[data-zh-dark] a:focus {
-      color: ${f.akzentHell} !important;
-    }
-    :root[data-zh-dark] .ui-dialog,
-    :root[data-zh-dark] .ui-widget-content,
-    :root[data-zh-dark] .ui-menu,
-    :root[data-zh-dark] .ui-autocomplete,
-    :root[data-zh-dark] .Dialog,
-    :root[data-zh-dark] .Tooltip {
-      background-color: var(--zh-dm-surface-2) !important;
-      color: var(--zh-dm-text) !important;
-      border-color: var(--zh-dm-border) !important;
-    }
-    :root[data-zh-dark] .ui-dialog-titlebar {
-      background-color: var(--zh-dm-surface-2) !important;
-      color: var(--zh-dm-text) !important;
-      border-color: var(--zh-dm-border) !important;
-    }
-    :root[data-zh-dark] .ui-menu-item:hover,
-    :root[data-zh-dark] .ui-state-focus {
-      background-color: ${f.surface2} !important;
-    }
-    /* Nachgerechnete Flaechen: Der Hintergrund kommt als Inline-Wert, hier wird
-       nur die Schrift hell gehalten, damit dunkle Schrift nicht verschwindet. */
-    :root[data-zh-dark] [data-zh-dark-tint]:not([data-zh-dark-eigen]) {
-      color: var(--zh-dm-text) !important;
-    }
-    :root[data-zh-dark] [data-zh-dark-tint] :where(p, span, div, td, th, li, label, strong, b, em, small, h1, h2, h3, h4, h5, h6, dt, dd) {
-      color: var(--zh-dm-text) !important;
-    }
-    :root[data-zh-dark] [data-zh-dark-tint] a:not([data-zh-dark-eigen]) {
-      color: var(--zh-dm-accent) !important;
-    }
-    /* Eigene Bausteine */
-    :root[data-zh-dark] #zh-quick-reply-drawer {
-      background: var(--zh-dm-surface-2) !important;
-      border-color: var(--zh-dm-border) !important;
-      color: var(--zh-dm-text) !important;
-    }
-    :root[data-zh-dark] .zh-quick-reply-header,
-    :root[data-zh-dark] .zh-quick-reply-footer {
-      background: var(--zh-dm-surface-2) !important;
-      color: var(--zh-dm-text) !important;
-      border-color: var(--zh-dm-border) !important;
-    }
-    :root[data-zh-dark] .zh-quick-reply-frame {
-      background: var(--zh-dm-surface) !important;
-      color-scheme: dark;
-    }
-    :root[data-zh-dark] #zh-category-modal > div,
-    :root[data-zh-dark] .zh-category-modal-box {
-      background: var(--zh-dm-surface-2) !important;
-      color: var(--zh-dm-text) !important;
-      border-color: var(--zh-dm-border) !important;
-    }
-    /* Diagramme sind Canvas-Bilder mit weissem Grund: umdrehen ist hier richtig,
-       Fotos und Logos bleiben unberuehrt. */
-    :root[data-zh-dark] canvas {
-      filter: invert(1) hue-rotate(180deg) brightness(0.92);
-    }
-    :root[data-zh-dark] #zh-christmas canvas,
-    :root[data-zh-dark] #zh-pacman canvas,
-    :root[data-zh-dark] #zh-pinball canvas,
-    :root[data-zh-dark] #zh-quick-reply-drawer canvas {
-      filter: none;
-    }
-    :root[data-zh-dark] ::selection {
-      background-color: rgba(138, 180, 255, 0.35) !important;
-      color: #ffffff !important;
-    }
-    :root[data-zh-dark] ::-webkit-scrollbar { width: 12px; height: 12px; }
-    :root[data-zh-dark] ::-webkit-scrollbar-thumb {
-      background-color: var(--zh-dm-border); border-radius: 6px; border: 2px solid var(--zh-dm-bg);
-    }
-    :root[data-zh-dark] ::-webkit-scrollbar-track { background-color: var(--zh-dm-bg); }
-    :root[data-zh-dark] img { border-radius: 3px; }
-    @media print {
-      :root[data-zh-dark] { color-scheme: light; background-color: #ffffff !important; }
-      :root[data-zh-dark] body,
-      :root[data-zh-dark] #MainBox,
-      :root[data-zh-dark] .MainBox,
-      :root[data-zh-dark] #Content,
-      :root[data-zh-dark] .Content,
-      :root[data-zh-dark] table,
-      :root[data-zh-dark] th,
-      :root[data-zh-dark] td,
-      :root[data-zh-dark] [data-zh-dark-tint] {
-        background-color: #ffffff !important;
-        color: #111111 !important;
-      }
-      :root[data-zh-dark] a { color: #1a4f9c !important; }
-      :root[data-zh-dark] canvas { filter: none; }
-    }
-  `;
-  }
-
-  // Reine Entscheidung, damit sie ohne Browser pruefbar ist.
-  function sollDunkelSein(modus, systemDunkel) {
-    if (modus === "an") return true;
-    if (modus === "system") return systemDunkel === true;
-    return false;
-  }
-
-  // Relative Helligkeit nach WCAG (sRGB).
   function relativeHelligkeit(kanal) {
     const wert = kanal / 255;
     return wert <= 0.03928 ? wert / 12.92 : Math.pow((wert + 0.055) / 1.055, 2.4);
@@ -10460,7 +10048,6 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     );
   }
 
-  // Kontrastverhaeltnis zweier Farben (1 bis 21).
   function farbKontrast(eins, zwei) {
     const a = farbHelligkeit(eins);
     const b = farbHelligkeit(zwei);
@@ -10494,7 +10081,6 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return teile.length >= 4 && teile[3] === 0;
   }
 
-  // HSL-Umrechnung fuer die hue-treue Abdunklung.
   function rgbZuHsl(rgb) {
     const r = rgb[0] / 255;
     const g = rgb[1] / 255;
@@ -10528,507 +10114,27 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return [r, g, b].map((wert) => Math.round((wert + m) * 255));
   }
 
-  // Aus einer hellen Farbe wird eine dunkle mit demselben Farbton. Grautoene
-  // bekommen stattdessen die Flaechenfarbe des Themes, damit sie zum Rest passen.
-  function dunkleVariante(rgb, theme, klein = false) {
-    const [h, s] = rgbZuHsl(rgb);
-    if (s < 0.08) {
-      const farben = dunkelThemeFarben(theme);
-      return leseFarbe(klein ? farben.surface2 : farben.surface) || [27, 30, 38];
+  // Erkennt Addons, die die Farben der Seite umschreiben (vor allem Dark
+  // Reader). Die Weihnachtsdeko braucht das, um ihre eigene Palette zu waehlen.
+  function darkReaderAktiv() {
+    const wurzel = document.documentElement;
+    if (!wurzel) return false;
+    if (wurzel.hasAttribute("data-darkreader-scheme")) return true;
+    if (
+      document.querySelector(
+        'style.darkreader, style.darkreader--sync, style.darkreader--fallback, meta[name="darkreader"]'
+      )
+    ) {
+      return true;
     }
-    // Kleine Flaechen (Vorlagen-Knoepfe, Chips, Statuszellen) behalten mehr
-    // Farbe, damit sie unterscheidbar bleiben. Grosse Flaechen werden deutlich
-    // dunkler, sonst wirkt die Seite fleckig.
-    const saettigung = Math.min(klein ? 0.8 : 0.5, s * (klein ? 1.05 : 0.8));
-    const helligkeit = klein
-      ? 0.28 + Math.min(0.12, s * 0.2)
-      : 0.16 + Math.min(0.09, s * 0.14);
-    return hslZuRgb(h, saettigung, helligkeit);
-  }
-
-  let dunkelZustand = { aktiv: false, modus: "aus", thema: "blau", grund: "" };
-  let dunkelReparaturTimer = 0;
-  let dunkelBeobachter = null;
-  let dunkelIntervall = 0;
-  // Urspruengliche Inline-Werte, damit das Abschalten die Seite exakt
-  // zuruecklaesst und nicht nur "irgendwie hell" macht.
-  const dunkelOriginal = new Map();
-  // Urspruengliche Inline-Werte der Wurzel, die dark-early.js ueberschreibt.
-  const dunkelFruehOriginal = new Map();
-
-  function dunkelModusLesen() {
-    const modus = settings.darkMode;
-    return DUNKEL_MODI.includes(modus) ? modus : "aus";
-  }
-
-  function dunkelThemaLesen() {
-    const thema = settings.darkTheme;
-    return DUNKEL_THEMEN_LISTE.includes(thema) ? thema : "blau";
-  }
-
-  function systemIstDunkel() {
     try {
-      return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches === true;
+      const wert = getComputedStyle(wurzel).getPropertyValue("--darkreader-neutral-background");
+      if (wert && wert.trim()) return true;
     } catch (fehler) {
-      return false;
+      // getComputedStyle kann waehrend des Seitenaufbaus kurz scheitern.
     }
+    return false;
   }
-
-  function setzeDunkelWert(element, eigenschaft, wert) {
-    if (!dunkelOriginal.has(element)) dunkelOriginal.set(element, new Map());
-    const merker = dunkelOriginal.get(element);
-    if (!merker.has(eigenschaft)) {
-      merker.set(eigenschaft, {
-        wert: element.style.getPropertyValue(eigenschaft),
-        wichtig: element.style.getPropertyPriority(eigenschaft)
-      });
-    }
-    const alt = merker.get(eigenschaft);
-    if (alt.wert === wert) return;
-    element.style.setProperty(eigenschaft, wert, "important");
-  }
-
-  // Rechnet helle Flaechen und Rahmen ins Dunkle um. Laeuft nach dem Aufbau,
-  // nach Aenderungen der Seite (debounced) und nach dem Oeffnen von Dialogen.
-  function rgbCss(rgb) {
-    return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-  }
-
-  // Tatsaechlicher Untergrund eines Elements: die naechste deckende Flaeche
-  // oberhalb. Ohne diese Information wurde heller Text auf weisser Flaeche
-  // gesetzt (unlesbar) oder dunkler Text auf dunkler.
-  function effektiverHintergrund(element, doc) {
-    let knoten = element;
-    while (knoten && knoten.nodeType === 1) {
-      const stil = getComputedStyle(knoten);
-      if (!farbeIstDurchsichtig(stil.backgroundColor)) {
-        const rgb = leseFarbe(stil.backgroundColor);
-        if (rgb) return rgb;
-      }
-      if (knoten === doc.documentElement) break;
-      knoten = knoten.parentElement;
-    }
-    const koerper = leseFarbe(getComputedStyle(doc.body || doc.documentElement).backgroundColor);
-    return koerper || [20, 22, 26];
-  }
-
-  function dunkelNachfaerben(doc = document) {
-    if (!dunkelZustand.aktiv || doc.hidden) return 0;
-    const theme = dunkelZustand.thema;
-    const farben = dunkelThemeFarben(theme);
-    let anzahl = 0;
-
-    // Eigene Dokumente (Editor, CKEditor-Inhalt, Schnellantwort) brauchen eine
-    // dunkle Grundflaeche - sonst bleibt genau dort ein weisses Feld stehen.
-    if (doc !== document) {
-      setzeDunkelWert(doc.documentElement, "background-color", farben.bg);
-      if (doc.body) {
-        setzeDunkelWert(doc.body, "background-color", farben.bg);
-        setzeDunkelWert(doc.body, "color", farben.text);
-      }
-    }
-
-    const kandidaten = doc.querySelectorAll(
-      "div,section,article,aside,main,header,footer,table,form,fieldset,ul,ol,li,p,td,th,tr,span,a,label,strong,b,em,small,h1,h2,h3,h4,h5,h6,dt,dd,blockquote,pre,code,textarea,select,input,button,iframe,frame,body"
-    );
-
-    // Durchgang 0: Eingabefelder. Znuny setzt fuer gefuellte und gesperrte
-    // Felder eigene helle Hintergruende mit hoher Spezifitaet - hier wird
-    // direkt (inline, wichtig) gesetzt, damit die Schrift immer sichtbar ist.
-    for (const element of doc.querySelectorAll("input, select, textarea")) {
-      const tag = element.tagName;
-      if (tag === "INPUT" && ["checkbox", "radio", "submit", "button", "file", "range", "color"].includes(String(element.type))) {
-        continue;
-      }
-      setzeDunkelWert(element, "background-color", farben.input);
-      setzeDunkelWert(element, "color", farben.text);
-      setzeDunkelWert(element, "-webkit-text-fill-color", farben.text);
-      // Znuny blendet gesperrte Felder ueber opacity/filter ab - hier
-      // zuruecknehmen, sonst ist die Schrift trotz passender Farbe blass.
-      setzeDunkelWert(element, "opacity", "1");
-      setzeDunkelWert(element, "filter", "none");
-      // Damit der Browser die aufgeklappte Liste dunkel zeichnet.
-      setzeDunkelWert(element, "color-scheme", "dark");
-      // Platzhalter erben die Textfarbe nicht - deshalb separat setzen.
-      setzeDunkelWert(element, "--zh-platzhalter", farben.textLeise);
-      element.setAttribute("data-zh-dark-tint", "1");
-      anzahl += 1;
-    }
-
-    // Znuny zeigt Werte teils in eigenen Elementen INNERHALB des Feldes an
-    // (weisser Kasten hinter dem Text). Solche hellen Flaechen im Feld werden
-    // durchsichtig, damit der dunkle Feldergrund durchscheint.
-    for (const behaelter of doc.querySelectorAll(".Field, .Value, .FieldCell")) {
-      for (const kind of behaelter.querySelectorAll("*")) {
-        if (["INPUT", "SELECT", "TEXTAREA"].includes(kind.tagName)) continue;
-        const stilKind = getComputedStyle(kind);
-        if (farbeIstDurchsichtig(stilKind.backgroundColor)) continue;
-        const kindRgb = leseFarbe(stilKind.backgroundColor);
-        if (!kindRgb) continue;
-        // Farbige Markierungen im Feld (z. B. Prioritaets-Punkt) bleiben.
-        if (rgbZuHsl(kindRgb)[1] > 0.35) continue;
-        // Alles andere im Feld ist Rahmenwerk um den Wert: durchsichtig machen,
-        // damit der dunkle Feldergrund durchscheint (weisser Kasten weg).
-        setzeDunkelWert(kind, "background-color", "transparent");
-      }
-    }
-
-    // Durchgang 1: helle Flaechen abdunkeln.
-    for (const element of kandidaten) {
-      if (anzahl > 4000) break;
-      if (element.hasAttribute("data-zh-dark-eigen")) continue;
-      if (element.closest("#zh-christmas, #zh-pacman, #zh-pinball, #zh-category-modal")) continue;
-      const stil = getComputedStyle(element);
-
-      const hatBild = stil.backgroundImage && stil.backgroundImage !== "none";
-      const istVerlauf = hatBild && /gradient\(/i.test(stil.backgroundImage);
-
-      // Grundsatz: entscheidend ist die Farbe, nicht das Bild. Vorher wurden
-      // ALLE Elemente mit background-image uebersprungen - Znuny farbt seine
-      // Artikelzeilen aber mit 1px-Bildchen ein, deshalb blieben sie hell.
-      // Fotos haben keine deckende Hintergrundfarbe und bleiben so unberuehrt.
-      // Wichtig: Ein durchsichtiger Hintergrund ist KEINE Farbe. Vorher wurde
-      // rgba(0,0,0,0) als Schwarz gelesen - solche Flaechen galten damit als
-      // dunkel und blieben hell stehen (Artikelzeilen mit Bildhintergrund).
-      let rgb = farbeIstDurchsichtig(stil.backgroundColor) ? null : leseFarbe(stil.backgroundColor);
-      if (!rgb && istVerlauf) {
-        const treffer = String(stil.backgroundImage).match(/(?:rgba?\([^)]+\)|#[0-9a-f]{3,8})/i);
-        rgb = treffer ? leseFarbe(treffer[0]) : null;
-      }
-      // Manche Zeilen sind nur ueber ein Hintergrundbild hell (1px-Verlauf als
-      // PNG) und haben keine eigene Farbe. Tabellenzeilen werden dann auf die
-      // Themenflaeche gesetzt - Logos und Symbole bleiben unberuehrt, weil sie
-      // keine Zeilen oder Zellen sind.
-      if (!rgb && hatBild && !istVerlauf) {
-        const tag = element.tagName;
-        const istZeile =
-          tag === "TR" ||
-          tag === "TD" ||
-          tag === "TH" ||
-          /(?:^|\s)(?:Overview|Row|Even|Odd|Table)\b/i.test(String(element.className || ""));
-        if (istZeile) {
-          setzeDunkelWert(element, "background-image", "none");
-          setzeDunkelWert(element, "background-color", farben.surface);
-          element.setAttribute("data-zh-dark-tint", "1");
-          anzahl += 1;
-        }
-      }
-
-      if (rgb && farbHelligkeit(rgb) >= 0.5) {
-        const kasten = element.getBoundingClientRect();
-        const flaeche = kasten.width * kasten.height;
-        const klein =
-          flaeche < 8000 &&
-          ["BUTTON", "A", "LABEL", "SPAN", "INPUT", "SELECT", "STRONG", "B"].includes(element.tagName);
-
-        // Personen-Vorlagen und andere farbige Chips haben ihre EIGENEN Farben.
-        // Sie werden nicht umgefaerbt: klein, deutlich bunt, und die Schrift ist
-        // darauf schon lesbar. Nur so bleiben "Tim", "Randy" usw. unterscheidbar.
-        const schriftChip = leseFarbe(stil.color);
-        const farbigerChip =
-          flaeche < 8000 &&
-          ["BUTTON", "A", "LABEL", "SPAN"].includes(element.tagName) &&
-          rgbZuHsl(rgb)[1] > 0.3 &&
-          Boolean(schriftChip) &&
-          farbKontrast(schriftChip, rgb) >= 4.5;
-
-        if (farbigerChip) {
-          // Eigene Farbe behalten - auch die Schriftfarbe. Markiert, damit die
-          // Link- und Textregeln sie nicht ueberschreiben.
-          element.setAttribute("data-zh-dark-eigen", "1");
-          element.removeAttribute("data-zh-dark-tint");
-        } else {
-          setzeDunkelWert(element, "background-color", rgbCss(dunkleVariante(rgb, theme, klein)));
-          if (istVerlauf) setzeDunkelWert(element, "background-image", "none");
-          element.setAttribute("data-zh-dark-tint", "1");
-          anzahl += 1;
-        }
-      }
-
-      if (parseFloat(stil.borderTopWidth) > 0) {
-        const rahmen = leseFarbe(stil.borderTopColor);
-        if (rahmen && farbHelligkeit(rahmen) > 0.62) {
-          setzeDunkelWert(element, "border-color", farben.border);
-        }
-      }
-    }
-
-    // Links und Knoepfe mit eigener Flaeche (Personen-Vorlagen, farbige
-    // Schaltflaechen) behalten ihre Schriftfarbe. Die allgemeine Linkfarbe
-    // wuerde sie sonst ueberschreiben - genau das machte die Vorlagen farblos.
-    for (const element of doc.querySelectorAll("a, button")) {
-      if (element.hasAttribute("data-zh-dark-tint")) continue;
-      const stil = getComputedStyle(element);
-      if (farbeIstDurchsichtig(stil.backgroundColor)) continue;
-      const grund = leseFarbe(stil.backgroundColor);
-      if (!grund) continue;
-
-      // Wichtig: Die berechnete Schriftfarbe ist hier schon die Linkfarbe des
-      // Themes. Die urspruengliche Wunschfarbe steht - wenn ueberhaupt - im
-      // style-Attribut. Sonst wird aus dem Untergrund eine lesbare Farbe.
-      const autor = element.style.color ? leseFarbe(element.style.color) : null;
-      const ziel =
-        autor && farbKontrast(autor, grund) >= 4.5
-          ? autor
-          : farbHelligkeit(grund) < 0.5
-            ? leseFarbe("#f2f2f2")
-            : leseFarbe("#14161c");
-
-      element.setAttribute("data-zh-dark-eigen", "1");
-      if (ziel) setzeDunkelWert(element, "color", rgbCss(ziel));
-    }
-
-    // Durchgang 2: Schrift an den tatsaechlichen Untergrund anpassen. Das ist
-    // der Teil, der "heller Text auf weisser Flaeche" und "dunkler Text auf
-    // dunkler Flaeche" verhindert.
-    const texte = doc.querySelectorAll(
-      "p,span,a,td,th,li,h1,h2,h3,h4,h5,h6,label,strong,b,em,small,div,dt,dd,pre,code,textarea,input,select,button,body"
-    );
-    for (const element of texte) {
-      if (element.hasAttribute("data-zh-dark-eigen")) continue;
-      if (element.closest("#zh-christmas, #zh-pacman, #zh-pinball, #zh-category-modal")) continue;
-      const stil = getComputedStyle(element);
-      const schrift = leseFarbe(stil.color);
-      if (!schrift) continue;
-      const grund = effektiverHintergrund(element, doc);
-      if (farbKontrast(schrift, grund) >= 4.5) continue;
-      const [ton, saettigung] = rgbZuHsl(schrift);
-      const dunklerGrund = farbHelligkeit(grund) < 0.5;
-      let neu;
-      if (saettigung < 0.15) {
-        neu = dunklerGrund ? farben.text : "#14161c";
-      } else {
-        neu = rgbCss(
-          dunklerGrund
-            ? hslZuRgb(ton, Math.min(0.9, saettigung * 1.1), 0.74)
-            : hslZuRgb(ton, Math.min(0.9, saettigung), 0.32)
-        );
-      }
-      setzeDunkelWert(element, "color", neu);
-    }
-
-    if (doc === document) {
-      document.documentElement.dataset.zhDunkel = `an|${theme}|${anzahl}`;
-    }
-    return anzahl;
-  }
-
-  // Alle erreichbaren Dokumente, auch verschachtelt: Der Editor sitzt oft im
-  // Rahmen eines Rahmens. getAccessibleSearchDocuments() kennt nur die oberste
-  // Ebene - deshalb blieb die Eingabeflaeche im Antwortfenster weiss.
-  function dunkelDokumente(doc = document, tiefe = 0, ziel = []) {
-    if (tiefe > 3) return ziel;
-    if (!ziel.includes(doc)) ziel.push(doc);
-    let rahmen = [];
-    try {
-      rahmen = [...doc.querySelectorAll("iframe, frame")];
-    } catch (fehler) {
-      return ziel;
-    }
-    for (const element of rahmen) {
-      let kind = null;
-      try {
-        kind = element.contentDocument;
-      } catch (fehler) {
-        kind = null;
-      }
-      if (kind && kind.documentElement) dunkelDokumente(kind, tiefe + 1, ziel);
-    }
-    return ziel;
-  }
-
-  // Rahmen (Priorisierung, Schnellantwort, Editor) sind eigene Dokumente mit
-  // eigenem Stylesheet - ohne diesen Durchlauf bleiben sie weiss.
-  function dunkelRahmen() {
-    if (!dunkelZustand.aktiv) return 0;
-    let behandelt = 0;
-    dunkelDokumente().forEach((doc) => {
-      if (doc === document || !doc.documentElement) return;
-      const vorhanden = doc.getElementById("zh-dark-style");
-      if (vorhanden && vorhanden.dataset.zhThema === dunkelZustand.thema) {
-        if (doc.documentElement.hasAttribute("data-zh-dark")) return;
-      }
-      vorhanden?.remove();
-      const stil = doc.createElement("style");
-      stil.id = "zh-dark-style";
-      stil.dataset.zhThema = dunkelZustand.thema;
-      stil.textContent = dunkelCss(dunkelZustand.thema);
-      doc.documentElement.appendChild(stil);
-      doc.documentElement.setAttribute("data-zh-dark", "");
-      dunkelNachfaerben(doc);
-      behandelt += 1;
-    });
-    return behandelt;
-  }
-
-  function planeDunkelReparatur() {
-    if (!dunkelZustand.aktiv) return;
-    window.clearTimeout(dunkelReparaturTimer);
-    dunkelReparaturTimer = window.setTimeout(() => dunkelNachfaerben(), 120);
-  }
-
-  function applyDarkMode() {
-    const modus = dunkelModusLesen();
-    const thema = dunkelThemaLesen();
-    const dunkel = sollDunkelSein(modus, systemIstDunkel());
-
-    // Ein anderer Dunkelmodus (Dark Reader) arbeitet bereits: nicht doppelt
-    // abdunkeln - das ergibt graue, unlesbare Zwischenfarben.
-    if (dunkel && darkReaderAktiv()) {
-      disableDarkMode("darkreader");
-      return;
-    }
-
-    if (!dunkel) {
-      disableDarkMode("aus");
-      return;
-    }
-
-    const schonAktiv = document.documentElement.hasAttribute("data-zh-dark");
-    const themaWechsel = dunkelZustand.thema !== thema;
-    const stilNeu = !schonAktiv || themaWechsel;
-
-    // Bei einem Themenwechsel muss das alte Stylesheet weg: addStyle fügt nur
-    // ein, wenn keines existiert - sonst bliebe die alte Palette aktiv.
-    if (stilNeu) {
-      removeStyle("zh-dark-style");
-      dunkelDokumente().forEach((doc) => {
-        if (doc === document) return;
-        doc.getElementById("zh-dark-style")?.remove();
-      });
-    }
-
-    // Werte merken, die dark-early.js gesetzt hat, damit das Abschalten sie
-    // wieder zuruecknehmen kann.
-    if (!dunkelFruehOriginal.size) {
-      for (const eigenschaft of ["background-color", "color-scheme"]) {
-        dunkelFruehOriginal.set(
-          eigenschaft,
-          document.documentElement.style.getPropertyValue(eigenschaft)
-        );
-      }
-    }
-
-    addStyle("zh-dark-style", dunkelCss(thema));
-    document.documentElement.setAttribute("data-zh-dark", "");
-    dunkelZustand = { aktiv: true, modus, thema, grund: modus };
-
-    if (stilNeu) {
-      getAccessibleSearchDocuments().forEach((doc) => {
-        if (doc === document) return;
-        addStyleToDocument(doc, "zh-dark-style", dunkelCss(thema));
-        doc.documentElement?.setAttribute("data-zh-dark", "");
-      });
-    }
-
-    // Bei einem Themenwechsel muessen die nachgerechneten Farben neu entstehen.
-    if (themaWechsel && dunkelOriginal.size) {
-      dunkelOriginal.forEach((merker, element) => {
-        merker.forEach((alt, eigenschaft) => {
-          if (alt.wert) element.style.setProperty(eigenschaft, alt.wert, alt.wichtig ? "important" : "");
-          else element.style.removeProperty(eigenschaft);
-        });
-      });
-      dunkelOriginal.clear();
-    }
-
-    dunkelNachfaerben();
-    dunkelRahmen();
-
-    if (!dunkelBeobachter && typeof MutationObserver === "function") {
-      dunkelBeobachter = new MutationObserver(() => planeDunkelReparatur());
-      dunkelBeobachter.observe(document.documentElement, { childList: true, subtree: true });
-    }
-
-    // Neue Fenster (Priorisierung, Schnellantwort) entstehen spaeter und bringen
-    // ein eigenes Dokument mit - deshalb regelmaessig nachsehen.
-    if (!dunkelIntervall) {
-      dunkelIntervall = window.setInterval(() => {
-        if (!dunkelZustand.aktiv) return;
-        dunkelRahmen();
-      }, 1500);
-    }
-  }
-
-  function disableDarkMode(grund = "aus") {
-    if (dunkelBeobachter) {
-      dunkelBeobachter.disconnect();
-      dunkelBeobachter = null;
-    }
-    window.clearTimeout(dunkelReparaturTimer);
-    window.clearInterval(dunkelIntervall);
-    dunkelIntervall = 0;
-    removeStyle("zh-dark-style");
-    document.documentElement.removeAttribute("data-zh-dark");
-    // Spuren des Vorlauf-Skripts (dark-early.js) zuruecknehmen: Es setzt
-    // Hintergrund und color-scheme inline, damit vor dem ersten Bild nichts
-    // weiss aufblitzt.
-    document.getElementById("zh-dark-frueh")?.remove();
-    for (const eigenschaft of ["background-color", "color-scheme"]) {
-      const alt = dunkelFruehOriginal.get(eigenschaft);
-      if (alt) document.documentElement.style.setProperty(eigenschaft, alt, "important");
-      else document.documentElement.style.removeProperty(eigenschaft);
-    }
-    dunkelFruehOriginal.clear();
-    dunkelDokumente().forEach((doc) => {
-      if (doc === document) return;
-      doc.getElementById("zh-dark-style")?.remove();
-      doc.getElementById("zh-dark-frueh")?.remove();
-      doc.documentElement?.removeAttribute("data-zh-dark");
-      doc.documentElement?.style.removeProperty("background-color");
-      doc.documentElement?.style.removeProperty("color-scheme");
-    });
-
-    // Inline-Werte zurueckgeben und Markierungen entfernen.
-    dunkelOriginal.forEach((merker, element) => {
-      merker.forEach((alt, eigenschaft) => {
-        if (alt.wert) element.style.setProperty(eigenschaft, alt.wert, alt.wichtig ? "important" : "");
-        else element.style.removeProperty(eigenschaft);
-      });
-      element.removeAttribute("data-zh-dark-tint");
-    });
-    dunkelOriginal.clear();
-    document.querySelectorAll("[data-zh-dark-tint]").forEach((element) => {
-      element.removeAttribute("data-zh-dark-tint");
-    });
-
-    dunkelZustand = {
-      aktiv: false,
-      modus: dunkelModusLesen(),
-      thema: dunkelThemaLesen(),
-      grund
-    };
-    document.documentElement.dataset.zhDunkel = `aus|${grund}`;
-  }
-
-  // Vor dem ersten Bild: Der zuletzt bekannte Zustand liegt in localStorage,
-  // damit die Seite nicht erst hell aufblitzt und dann dunkel wird.
-  function dunkelFruehAnwenden() {
-    let gemerkt = "";
-    let thema = "blau";
-    try {
-      gemerkt = window.localStorage.getItem(DUNKEL_MERKER) || "";
-      thema = window.localStorage.getItem(DUNKEL_THEMA_MERKER) || "blau";
-    } catch (fehler) {
-      return;
-    }
-    if (!DUNKEL_MODI.includes(gemerkt)) return;
-    if (!sollDunkelSein(gemerkt, systemIstDunkel())) return;
-    if (darkReaderAktiv()) return;
-    addStyle("zh-dark-style", dunkelCss(thema));
-    document.documentElement.setAttribute("data-zh-dark", "");
-    document.documentElement.dataset.zhDunkel = `an|${thema}|frueh`;
-  }
-
-  function dunkelMerken(modus, thema) {
-    try {
-      window.localStorage.setItem(DUNKEL_MERKER, DUNKEL_MODI.includes(modus) ? modus : "aus");
-      window.localStorage.setItem(DUNKEL_THEMA_MERKER, DUNKEL_THEMEN_LISTE.includes(thema) ? thema : "blau");
-    } catch (fehler) {
-      /* Speicher gesperrt - dann eben ohne Vorab-Anwendung */
-    }
-  }
-
   function addChristmasStyles() {
     addStyle("zh-christmas-style", `
       .zh-xmas-layer {
@@ -13745,9 +12851,6 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     suppressMutationScanUntil = Date.now() + 500;
     dispatchPageSettings();
 
-    // Dunkelmodus gilt ueberall - auch im Kundenportal und auf Aktionsseiten.
-    applyDarkMode();
-    dunkelMerken(dunkelModusLesen(), dunkelThemaLesen());
 
     // Dekoration gilt auf allen Seiten - auch im Kundenportal, deshalb vor der
     // Abzweigung dorthin.
@@ -14200,43 +13303,6 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // warum der Schnee auf einem anderen Rechner nicht laeuft.
       deko: diagnoseDeko(),
       unendlich: diagnoseUnendlich(),
-      dunkel: {
-        modus: dunkelModusLesen(),
-        aktiv: dunkelZustand.aktiv,
-        grund: dunkelZustand.grund,
-        systemDunkel: systemIstDunkel(),
-        darkReader: darkReaderAktiv(),
-        thema: dunkelThemaLesen(),
-        nachgefaerbt: document.documentElement.dataset.zhDunkel || "(keine Angabe)",
-      // Genau die Angaben, die fehlten: WELCHE Flaechen sind noch hell?
-      helle: (() => {
-        const treffer = [];
-        if (!document.body) return treffer;
-        for (const element of document.body.querySelectorAll("*")) {
-          if (treffer.length >= 12) break;
-          const kasten = element.getBoundingClientRect();
-          if (kasten.width * kasten.height < 400) continue;
-          const stil = getComputedStyle(element);
-          if (stil.visibility === "hidden" || stil.display === "none") continue;
-          if (stil.backgroundImage && stil.backgroundImage !== "none" && !/gradient\(/i.test(stil.backgroundImage)) continue;
-          if (farbeIstDurchsichtig(stil.backgroundColor)) continue;
-          const rgb = leseFarbe(stil.backgroundColor);
-          if (!rgb || farbHelligkeit(rgb) < 0.55) continue;
-          const klassen = String(element.className || "").split(" ").filter(Boolean).slice(0, 2).join(".");
-          const eltern = element.parentElement;
-          const elternKlasse = eltern
-            ? String(eltern.className || "").split(" ").filter(Boolean).slice(0, 1).join(".")
-            : "";
-          const umgebung = eltern
-            ? ` in ${eltern.tagName.toLowerCase()}${eltern.id ? "#" + eltern.id : ""}${elternKlasse ? "." + elternKlasse : ""}`
-            : "";
-          treffer.push(
-            `${element.tagName.toLowerCase()}${element.id ? "#" + element.id : ""}${klassen ? "." + klassen : ""} ${Math.round(kasten.width)}x${Math.round(kasten.height)}${umgebung}`
-          );
-        }
-        return treffer;
-      })()
-      },
       einstellungen: { ...settings },
       fehler: diagnoseFehler.slice()
     };
@@ -14251,23 +13317,10 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
   }
 
   async function init() {
-    // Vor allem anderen: Der zuletzt bekannte Dunkelmodus wird sofort gesetzt,
-    // damit die Seite nicht erst hell aufblitzt. Die endgueltige Entscheidung
-    // faellt nach dem Laden der Einstellungen in runEnabledFeatures().
-    dunkelFruehAnwenden();
 
     installDiagnoseProtokoll();
     installDiagnoseAntwort();
 
-    // Reagiert auf einen Wechsel der Systemeinstellung, wenn "system" gewaehlt ist.
-    try {
-      const media = window.matchMedia?.("(prefers-color-scheme: dark)");
-      media?.addEventListener?.("change", () => {
-        if (dunkelModusLesen() === "system") applyDarkMode();
-      });
-    } catch (fehler) {
-      /* aeltere Browser ohne addEventListener an MediaQueryList */
-    }
 
     // Diagnostic aid: shows at a glance which build is running and whether the
     // current page is treated as a ticket list. Only visible with DevTools open.

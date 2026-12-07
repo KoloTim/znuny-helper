@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Znuny Helper",
-  "version": "1.13.5",
+  "version": "1.14.0",
   "description": "Zusatzfunktionen für Znuny: Anhänge ansehen, im Ticket suchen, Vorlagen, Kategorien, Töne – jede Funktion einzeln schaltbar.",
   "action": {
     "default_title": "Znuny Helper",
@@ -66,7 +66,6 @@
         "https://otrs.staff.hsrw/otrs/customer.pl*"
       ],
       "js": [
-        "src/dark-early.js",
         "vendor/mammoth.browser.min.js",
         "vendor/xlsx.mini.min.js",
         "src/content.js"

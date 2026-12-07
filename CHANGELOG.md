@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.14.0] – 2026-12-07
+
+### Removed
+- **Eigener Dunkelmodus samt Farbschemata wieder entfernt.** Der Ansatz – Znunys Oberfläche nachträglich Fläche für Fläche umzufärben – hat sich als nicht tragfähig erwiesen: Ohne die echten CSS-Dateien blieben immer wieder weiße Kästen, ausgewaschene Felder oder falsch gefärbte Bedienelemente. Jede Korrektur schloss eine Stelle und öffnete eine andere.
+  - Entfernt: Popup-Abschnitt *Darstellung* (Dunkelmodus, Farbschema), das Vorlauf-Skript `src/dark-early.js`, die Nachfärbe-Logik, die Farbschemata und die zugehörigen Tests.
+  - **Empfehlung im README:** für dunkle Oberflächen ein ausgereiftes Addon wie *Dark Reader* nutzen. Es arbeitet mit einem anderen Verfahren (ganze Seite invertieren, Bilder ausgenommen) und deckt auch Bereiche ab, die eine Erweiterung nicht kennt.
+  - Die Weihnachtsdeko erkennt Dark Reader weiterhin und wählt dann ihre eigene, dunklere Palette – die Addons stören sich nicht.
+- Unverändert erhalten bleiben alle anderen Funktionen, insbesondere der **Infinite-Scroll-Fix** aus 1.13.2 (Seitenname `SearchPage` statt `Page`), Pac-Man/Pinball, Kategorien und die Weihnachtsdeko.
+
+### Tests
+- 422 Prüfungen, 18 Klick-Szenarien, 6 Rauchtest-Seiten grün (die sieben Dunkelmodus-Szenarien entfallen mit dem Feature).
+
 ## [1.13.5] – 2026-12-04
 
 ### Fixed
