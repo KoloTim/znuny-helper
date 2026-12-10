@@ -185,6 +185,48 @@ const szenarien = [
   },
 
   {
+    name: "strg-enter-im-editor",
+    seite: "agent-antwort",
+    beschreibung: "Strg+Enter sendet auch aus einem spaet geladenen, verschachtelten Editor",
+    einstellungen: { keyboardShortcuts: true },
+    schritte: async (w) => {
+      // Der Editor-Rahmen entsteht erst nach 2 s.
+      const bereit = await w.warteAuf(
+        '(() => { const r = document.getElementById("zh-test-editor-rahmen"); return Boolean(r && r.contentDocument && r.contentDocument.getElementById("zh-editor")); })()',
+        6000
+      );
+      await w.pruefe("Editor-Rahmen ist geladen", bereit === true, String(bereit));
+      // Wie im Alltag: erst ein paar Sekunden tippen, dann senden.
+      await w.warte(2200);
+
+      const ergebnis = JSON.parse(
+        await w.evalJs(`(() => {
+          const rahmen = document.getElementById("zh-test-editor-rahmen");
+          const doc = rahmen.contentDocument;
+          const feld = doc.getElementById("zh-editor");
+          feld.focus();
+          const treffer = new KeyboardEvent("keydown", {
+            key: "Enter",
+            code: "Enter",
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+            composed: true
+          });
+          feld.dispatchEvent(treffer);
+          return JSON.stringify({
+            shortcut: doc.documentElement.dataset.zhShortcut || "(keiner)", gebunden: doc.documentElement.dataset.zhShortcutBound || "(nein)", ereignisse: doc.documentElement.dataset.zhKeyEvents || "0",
+            geklickt: window.__sendenGeklickt === true, docs: document.documentElement.dataset.zhShortcutDocs || "(?)"
+          });
+        })()`)
+      );
+
+      await w.pruefe("Strg+Enter wird im Editor erkannt", ergebnis.shortcut === "ausgeloest", JSON.stringify(ergebnis));
+      await w.pruefe("Übermitteln wurde ausgelöst", ergebnis.geklickt === true, String(ergebnis.geklickt));
+    },
+  },
+
+  {
     name: "standardwerte",
     seite: "agent-uebersicht",
     beschreibung: "Standardwerte nach der Installation: Kategorien aus, Schnellantwort an",

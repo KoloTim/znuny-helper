@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Antwort verfassen - Znuny</title>
+<link rel="stylesheet" href="assets/znuny.css">
+</head>
+<body class="NoSidebar">
+<div id="Content" class="Content">
+  <h1>Antwort verfassen</h1>
+
+  <form id="zh-test-form" action="index.pl?Action=AgentTicketCompose;TicketID=105218" method="post">
+    <div class="Field">
+      <label for="Subject">Betreff:</label>
+      <input id="Subject" name="Subject" value="Re: [Case86136999] Test">
+    </div>
+    <div class="Field">
+      <label for="Body">Text:</label>
+      <textarea id="Body" name="Body" rows="4"></textarea>
+    </div>
+    <div class="ActionRow">
+      <button type="submit" class="CallForAction" id="zh-test-senden"
+              onclick="window.__sendenGeklickt = true; return false;">
+        <span>Übermitteln</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Der Editor mancher Fenster ist ein Rahmen IM Rahmen und entsteht erst
+       spaeter - genau der Fall, in dem Strg+Enter nicht mehr reagierte. -->
+  <div id="zh-editor-platz"></div>
+</div>
+<script>
+  window.setTimeout(function () {
+    var rahmen = document.createElement("iframe");
+    rahmen.id = "zh-test-editor-rahmen";
+    rahmen.style.width = "100%";
+    rahmen.style.height = "160px";
+    rahmen.srcdoc =
+      '<!doctype html><html><body style="margin:0">' +
+      '<textarea id="zh-editor" style="width:100%;height:140px"></textarea>' +
+      "</body></html>";
+    document.getElementById("zh-editor-platz").appendChild(rahmen);
+  }, 2000);
+</script>
+</body>
+</html>

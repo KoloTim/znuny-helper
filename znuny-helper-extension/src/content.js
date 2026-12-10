@@ -991,6 +991,13 @@
   }
 
   function handleSubmitShortcutKeydown(event) {
+    // Vermerk fuer die Diagnose: Der Zuhoerer hat ein Tastenereignis gesehen.
+    try {
+      const d = event.target?.ownerDocument?.documentElement;
+      if (d) d.dataset.zhKeyEvents = String(Number(d.dataset.zhKeyEvents || 0) + 1);
+    } catch (fehler) {
+      // ohne Vermerk
+    }
     if (!settings.keyboardShortcuts) return;
     if (!(event.ctrlKey || event.metaKey) || event.key !== "Enter") return;
     if (event.target?.closest?.("#zh-priority-template-toolbar, .zh-priority-modal, .zh-category-modal-backdrop, .zh-note-popup")) return;
@@ -1001,6 +1008,12 @@
 
     event.preventDefault();
     event.stopPropagation();
+    // Vermerk fuer den Test und die Diagnose: Der Shortcut hat gegriffen.
+    try {
+      eventDocument.documentElement.dataset.zhShortcut = "ausgeloest";
+    } catch (fehler) {
+      // Dokument ohne Zugriff - dann eben ohne Vermerk.
+    }
     control.click();
   }
 
@@ -1008,18 +1021,75 @@
   // here is not readable again (Firefox) and can even make the whole binding fail. The
   // "already bound" markers therefore live in this realm.
   const submitShortcutBoundDocuments = new WeakSet();
+  const submitShortcutBeobachtete = new WeakSet();
+  let submitShortcutBeobachter = null;
+  let submitShortcutTakt = 0;
   const quickReplyShortcutBoundDocuments = new WeakSet();
   const quickReplyChangeBoundDocuments = new WeakSet();
 
   function bindSubmitShortcutToDocument(doc) {
     if (!doc || submitShortcutBoundDocuments.has(doc)) return;
+    // Noch nicht bereit (z. B. srcdoc-Rahmen waehrend des Aufbaus): NICHT als
+    // gebunden merken, sonst wird das Dokument nie wieder angefasst.
+    if (!doc.documentElement) return;
 
     try {
-      submitShortcutBoundDocuments.add(doc);
+      // Erst binden, dann merken - nicht umgekehrt.
       doc.addEventListener("keydown", handleSubmitShortcutKeydown, true);
+      submitShortcutBoundDocuments.add(doc);
+      doc.documentElement.dataset.zhShortcutBound = "1";
+
+      // Rahmen entstehen auch INNERHALB (Editor wird nachgeladen). Ohne diesen
+      // Blick von innen blieb der Zuhoerer dort aus - Strg+Enter tat nichts.
+      if (typeof MutationObserver === "function" && !submitShortcutBeobachtete.has(doc)) {
+        submitShortcutBeobachtete.add(doc);
+        try {
+          const beobachter = new MutationObserver(() => bindAlleSubmitShortcutDokumente());
+          beobachter.observe(doc.documentElement, { childList: true, subtree: true });
+        } catch (fehler) {
+          // Dokument ohne Zugriff
+        }
+      }
     } catch (error) {
       // Cross-origin document access can fail; nothing to bind in that case.
     }
+  }
+
+  // Sammelt alle erreichbaren Dokumente, auch verschachtelt. Der Editor im
+  // Schnellantwort-Fenster ist ein Rahmen IM Rahmen und entsteht teils erst
+  // Sekunden nach dem Oeffnen - ohne diese Suche bekaeme er nie einen Zuhoerer.
+  function submitShortcutDocuments(doc = document, tiefe = 0, ziel = []) {
+    if (tiefe > 4) return ziel;
+    if (!ziel.includes(doc)) ziel.push(doc);
+    let rahmen = [];
+    try {
+      rahmen = [...doc.querySelectorAll("iframe, frame")];
+    } catch (fehler) {
+      return ziel;
+    }
+    for (const element of rahmen) {
+      let kind = null;
+      try {
+        kind = element.contentDocument;
+      } catch (fehler) {
+        kind = null;
+      }
+      if (kind && kind.documentElement) submitShortcutDocuments(kind, tiefe + 1, ziel);
+    }
+    return ziel;
+  }
+
+  // Neue Rahmen tauchen jederzeit auf (Editor, Dialoge). Deshalb wird nicht nur
+  // einmal gebunden, sondern bei jeder Aenderung und zusaetzlich im Takt.
+  function bindAlleSubmitShortcutDokumente() {
+    if (window.top !== window.self) return;
+    const alle = submitShortcutDocuments();
+    try {
+      document.documentElement.dataset.zhShortcutDocs = String(alle.length);
+    } catch (fehler) {
+      // ohne Vermerk
+    }
+    alle.forEach((doc) => bindSubmitShortcutToDocument(doc));
   }
 
   function enableSubmitShortcut() {
@@ -1028,15 +1098,22 @@
     // document bound exactly once.
     if (window.top !== window.self) return;
 
-    bindSubmitShortcutToDocument(document);
+    bindAlleSubmitShortcutDokumente();
 
-    document.querySelectorAll("iframe").forEach((iframe) => {
+    if (!submitShortcutBeobachter && typeof MutationObserver === "function") {
+      submitShortcutBeobachter = new MutationObserver(() => bindAlleSubmitShortcutDokumente());
       try {
-        if (iframe.contentDocument) bindSubmitShortcutToDocument(iframe.contentDocument);
-      } catch (error) {
-        // Cross-origin iframe; the page's own shortcuts still apply there.
+        submitShortcutBeobachter.observe(document.documentElement, { childList: true, subtree: true });
+      } catch (fehler) {
+        submitShortcutBeobachter = null;
       }
-    });
+    }
+
+    // Ein Takt als Rueckfallebene: Rahmen, die still nachgeladen werden, fallen
+    // dem Beobachter sonst durch. Alle 1,5 s einmal alles durchsehen ist billig.
+    if (!submitShortcutTakt) {
+      submitShortcutTakt = window.setInterval(bindAlleSubmitShortcutDokumente, 1500);
+    }
   }
 
   function findArticleWidget(doc = document) {

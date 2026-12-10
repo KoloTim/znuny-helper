@@ -9,6 +9,13 @@
 
   const releases = [
     {
+      version: "1.15.0",
+      items: [
+        "Strg+Enter sendet wieder – auch aus dem Schnellantwortfenster und aus dem Editor.",
+        "Rahmen (Editor, Dialoge) werden jetzt rekursiv und laufend erkannt, auch wenn sie erst später aufgehen."
+      ]
+    },
+    {
       version: "1.14.2",
       items: [
         "Infinite Scroll liest die nächste Seite jetzt direkt aus den Pager-Links (StartHit) – damit lädt es auch auf der ersten Suchergebnisseite nach.",

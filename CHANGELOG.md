@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.15.0] – 2026-12-10
+
+### Fixed
+- **Strg+Enter sendete nicht mehr aus dem Schnellantwortfenster** (und aus anderen Rahmen). Drei Ursachen, alle in der Bindung des Tastenkürzels:
+  1. Rahmen wurden **einmal** beim Start gebunden. Der Editor mancher Fenster (CKEditor) ist ein **Rahmen im Rahmen** und entsteht erst Sekunden später – er bekam nie einen Zuhörer.
+  2. Ein Dokument wurde als „gebunden" **gemerkt, bevor** das Binden geklappt hatte. War es beim ersten Versuch noch nicht fertig, wurde es nie wieder angefasst.
+  3. Nach neuen Rahmen wurde nur in der obersten Ebene gesucht, nicht innerhalb bereits gebundener Dokumente.
+  - Jetzt: alle erreichbaren Dokumente werden **rekursiv** (bis Tiefe 4) eingesammelt, jedes bekommt einen eigenen Beobachter **und** es läuft ein Takt von 1,5 s als Rückfallebene. Ein Dokument gilt erst als gebunden, wenn der Zuhörer wirklich sitzt.
+- Das Kürzel greift damit auch im Antwortfenster, im Editor und in Dialogen, die erst später aufgehen.
+
+### Tests
+- Neues Szenario **`strg-enter-im-editor`**: ein Antwortfenster, dessen Editor-Rahmen erst nach 2 s entsteht – Strg+Enter muss dort erkennen und „Übermitteln" auslösen. Vor der Korrektur schlug genau dieses Szenario fehl (`gebunden: nein`), jetzt ist es grün.
+- Neue Prüfungen für die rekursive Suche, die Beobachtung von innen und die Reihenfolge „erst binden, dann merken".
+- 429 Prüfungen, 19 Klick-Szenarien, 7 Rauchtest-Seiten grün.
 ## [1.14.2] – 2026-12-07
 
 ### Fixed

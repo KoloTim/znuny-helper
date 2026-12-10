@@ -2016,7 +2016,29 @@ check("keine Markierungen am fremden Dokument",
 check("Strg+Enter greift im Schnellantwort-Rahmen",
   Boolean(
     extractDeclaration("bindQuickReplyKeyboardShortcut").includes("bindSubmitShortcutToDocument(doc)") &&
-    extractDeclaration("enableSubmitShortcut").includes('document.querySelectorAll("iframe")')
+      extractDeclaration("enableSubmitShortcut").includes("bindAlleSubmitShortcutDokumente()")
+  ),
+  true);
+check("Strg+Enter erreicht auch spaete, verschachtelte Rahmen",
+  Boolean(
+    (source.match(/function submitShortcutDocuments/g) || []).length === 1 &&
+      source.includes("submitShortcutDocuments(kind, tiefe + 1, ziel)") &&
+      source.includes("submitShortcutBeobachter.observe(document.documentElement") &&
+      source.includes("window.setInterval(bindAlleSubmitShortcutDokumente, 1500)")
+  ),
+  true);
+check("Ein Rahmen gilt erst als gebunden, wenn er bereit ist",
+  Boolean(
+    extractDeclaration("bindSubmitShortcutToDocument").includes("if (!doc.documentElement) return;") &&
+      extractDeclaration("bindSubmitShortcutToDocument").includes(
+        'doc.addEventListener("keydown", handleSubmitShortcutKeydown, true);\n      submitShortcutBoundDocuments.add(doc);'
+      )
+  ),
+  true);
+check("Auch innerhalb gebundener Rahmen wird nachgesehen",
+  Boolean(
+    extractDeclaration("bindSubmitShortcutToDocument").includes("submitShortcutBeobachtete") &&
+      source.includes("beobachter.observe(doc.documentElement, { childList: true, subtree: true });")
   ),
   true);
 check("Strg+Enter wird nur einmal behandelt",
@@ -2047,7 +2069,8 @@ check("Editor-Frame faellt auf den Schnellantwort-Rahmen zurueck",
   ),
   true);
 check("Hauptseite bindet Strg+Enter weiterhin",
-  extractDeclaration("enableSubmitShortcut").includes("bindSubmitShortcutToDocument(document)"),
+  extractDeclaration("enableSubmitShortcut").includes("bindAlleSubmitShortcutDokumente();") &&
+    source.includes("function submitShortcutDocuments(doc = document, tiefe = 0, ziel = [])"),
   true);
 
 // Kundenportal-Tabellen ohne Spaltenkopf "Ticket": die Spalte mit dem Ticketlink ist die
