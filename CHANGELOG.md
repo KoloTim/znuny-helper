@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.16.0] – 2026-12-11
+
+### Changed
+- **Weihnachtsdeko und Schnee haben jetzt getrennte Zeitfenster.** Bisher verschwand am 26. Dezember alles auf einmal.
+  - **Deko** (Girlande, Adventskranz, Baum, Schlitten, Geschenke, Minispiele): 1. November bis einschließlich **25. Dezember**. Ab dem 26.12. wird sie abgeräumt.
+  - **Schnee**: 1. November bis einschließlich **31. Januar**. Ab dem 26.12. bleibt also nur der Schnee – ohne Deko.
+  - Der Schalter „Weihnachtsdeko" gilt für beides; ab Februar ist beides aus.
+- Diagnose zeigt jetzt `dekoSaison` und `schneeSaison` getrennt.
+
+### Fixed (Testwerkzeug)
+- Der Klick-Test brach gelegentlich mit `EPERM` ab, weil Windows das temporäre Profilverzeichnis nach dem Beenden noch festhält. Das Aufräumen ist jetzt fehlertolerant – ein Testlauf wird davon nicht mehr abgebrochen.
+
+### Tests
+- Neue Prüfungen für beide Saisons: 25./26. Dezember, Silvester, 31. Januar, 1. Februar, Juli.
+- 440 Prüfungen, 19 Klick-Szenarien, 7 Rauchtest-Seiten grün.
 ## [1.15.0] – 2026-12-10
 
 ### Fixed

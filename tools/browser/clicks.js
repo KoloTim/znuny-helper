@@ -676,7 +676,15 @@ async function main() {
     connection.close();
     await chrome.stop();
     await schlafe(400);
-    if (!optionen.live) fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    if (!optionen.live) {
+    // Windows haelt das Profil kurz nach dem Beenden noch fest (EPERM). Das darf
+    // einen Testlauf nicht abbrechen - liegen lassen ist harmlos.
+    try {
+      fs.rmSync(profil, { recursive: true, force: true, maxRetries: 8, retryDelay: 400 });
+    } catch (fehler) {
+      if (fehler.code !== "EPERM" && fehler.code !== "EBUSY") throw fehler;
+    }
+  }
   }
 
   console.log("");

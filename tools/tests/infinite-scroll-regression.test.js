@@ -1829,7 +1829,34 @@ check("Deko am 25. Dezember", saison(new Date("2026-12-25T12:00:00")), true);
 check("Keine Deko ab 26. Dezember", saison(new Date("2026-12-26T12:00:00")), false);
 check("Keine Deko im Januar", saison(new Date("2027-01-10T12:00:00")), false);
 check("Keine Deko im Juli", saison(new Date("2027-07-10T12:00:00")), false);
-check("Deko haengt am Saison-Schalter", source.includes("settings.christmasMode && weihnachtsSaison()"), true);
+
+// Der Schnee bleibt laenger als die Deko: bis einschliesslich 31. Januar.
+const schnee = new Function(`${extractDeclaration("schneeSaison")}; return schneeSaison;`)();
+check("Schnee in der Saison (November)", schnee(new Date("2026-11-16T12:00:00")), true);
+check("Schnee am 25. Dezember", schnee(new Date("2026-12-25T12:00:00")), true);
+check("Schnee bleibt am 26. Dezember", schnee(new Date("2026-12-26T12:00:00")), true);
+check("Schnee bleibt Silvester", schnee(new Date("2026-12-31T12:00:00")), true);
+check("Schnee bleibt Ende Januar", schnee(new Date("2027-01-31T23:00:00")), true);
+check("Schnee endet am 1. Februar", schnee(new Date("2027-02-01T00:30:00")), false);
+check("Schnee endet im Juli", schnee(new Date("2027-07-10T12:00:00")), false);
+check("Nach Weihnachten: Deko weg, Schnee da",
+  saison(new Date("2026-12-26T12:00:00")) === false && schnee(new Date("2026-12-26T12:00:00")) === true,
+  true);
+check("Deko wird nur in der Deko-Saison gebaut",
+  source.includes("const mitDeko = weihnachtsSaison();") &&
+    source.includes("hintergrund.innerHTML = mitDeko") &&
+    source.includes("if (mitDeko) renderChristmasGarland(hintergrund);") &&
+    source.includes('if (mitDeko) {\n      starteTeil("Schlittenflug"'),
+  true);
+check("Schnee laeuft auch ohne Deko",
+  source.includes("if (mitSchnee) {") && source.includes("starteTeil(\"Schnee\"") &&
+    source.includes('`<canvas class="zh-xmas-snow"></canvas>`;'),
+  true);
+check("Eingeschaltet wird ueber die Schnee-Saison",
+  source.includes("settings.christmasMode && schneeSaison()"),
+  true);
+
+check("Deko haengt am Saison-Schalter", source.includes("settings.christmasMode && schneeSaison()"), true);
 check("Kranz startet Pac-Man", source.includes("kranzAnklicken") && source.includes('"aria-label", "Pac-Man starten"'), true);
 const geisterBlock = source.slice(source.indexOf("const geisterFarben = ["), source.indexOf("];", source.indexOf("const geisterFarben = [")));
 const geisterStart = [...geisterBlock.matchAll(/farbe: "#[0-9a-f]{6}", x: (\d+), y: (\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);

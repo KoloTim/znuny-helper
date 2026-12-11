@@ -9913,14 +9913,23 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return Math.max(0, Math.min(4, wochen));
   }
 
-  // Nach Weihnachten (ab dem 26.12.) verschwindet der Kranz wieder.
-  // Die gesamte Weihnachtsdeko haengt in der Saison: 1. November bis
-  // 25. Dezember. Danach wird sie abgeraeumt.
+  // Zwei getrennte Zeitfenster:
+  //   Deko (Girlande, Kranz, Baum, Schlitten): 1. November bis 25. Dezember.
+  //   Schnee:                                  1. November bis 31. Januar.
+  // Ab dem 26.12. bleibt also nur noch der Schnee liegen, die Deko ist weg.
   function weihnachtsSaison(datum = new Date()) {
     const monat = datum.getMonth();
     const tag = datum.getDate();
     if (monat === 10) return true;
     if (monat === 11) return tag <= 25;
+    return false;
+  }
+
+  // Schnee darf laenger bleiben als die Deko: bis einschliesslich 31. Januar.
+  function schneeSaison(datum = new Date()) {
+    const monat = datum.getMonth();
+    if (monat === 10 || monat === 11) return true;
+    if (monat === 0) return true;
     return false;
   }
 
@@ -12845,6 +12854,11 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       return;
     }
 
+    // Nach dem 25.12. liegt nur noch Schnee: Deko entfaellt, der Schnee bleibt.
+    const mitDeko = weihnachtsSaison();
+    const mitSchnee = schneeSaison();
+    if (!mitDeko && !mitSchnee) return;
+
     addChristmasStyles();
 
     // Zwei Ebenen: Die Deko liegt unter Znunys Dialogen, Schnee und
@@ -12853,22 +12867,26 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     hintergrund.id = CHRISTMAS_BACK_ID;
     hintergrund.className = "zh-xmas-layer zh-xmas-layer--back";
     hintergrund.setAttribute("aria-hidden", "true");
-    hintergrund.innerHTML = `
+    hintergrund.innerHTML = mitDeko
+      ? `
       ${CHRISTMAS_DEFS}
       ${adventskranzSichtbar() ? christmasWreathSvg(adventsKerzen()) : ""}
       ${christmasTreeSvg()}
       ${CHRISTMAS_SPARKS}
-    `;
+    `
+      : "";
 
     const overlay = document.createElement("div");
     overlay.id = CHRISTMAS_OVERLAY_ID;
     overlay.className = "zh-xmas-layer zh-xmas-layer--front";
     overlay.setAttribute("aria-hidden", "true");
-    overlay.innerHTML = `
+    overlay.innerHTML = mitDeko
+      ? `
       <canvas class="zh-xmas-snow"></canvas>
       <div class="zh-xmas-glow"></div>
       <div class="zh-xmas-fly" hidden>${christmasSleighScene()}</div>
-    `;
+    `
+      : `<canvas class="zh-xmas-snow"></canvas>`;
 
     document.body.appendChild(hintergrund);
     document.body.appendChild(overlay);
@@ -12886,7 +12904,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
         console.warn(`Znuny Helper: ${name} konnte nicht starten:`, fehler);
       }
     };
-    starteTeil("Schnee", () => startChristmasSnow(overlay.querySelector("canvas.zh-xmas-snow")));
+    if (mitSchnee) {
+      starteTeil("Schnee", () => startChristmasSnow(overlay.querySelector("canvas.zh-xmas-snow")));
+    }
 
     // Der Adventskranz versteckt das Spiel: ein Klick startet Pac-Man.
     const kranz = hintergrund.querySelector(".zh-xmas-wreath");
@@ -12901,7 +12921,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     kranz?.addEventListener("click", kranzAnklicken);
     kranz?.setAttribute("role", "button");
     kranz?.setAttribute("aria-label", "Pac-Man starten");
-    renderChristmasGarland(hintergrund);
+    if (mitDeko) renderChristmasGarland(hintergrund);
 
     // Dreimal auf den Baum klicken (innerhalb von 1,8 s) startet das Pinball-
     // Minigame. Ein eigener Zaehler verhindert, dass normale Klicks stoeren.
@@ -12981,8 +13001,10 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     }
 
     // Jede weitere Teilfunktion einzeln absichern (siehe starteTeil oben).
-    starteTeil("Schlittenflug", () => startChristmasFlyover(overlay));
-    starteTeil("Geschenke", () => startChristmasMagnet(overlay));
+    if (mitDeko) {
+      starteTeil("Schlittenflug", () => startChristmasFlyover(overlay));
+      starteTeil("Geschenke", () => startChristmasMagnet(overlay));
+    }
 
     christmasCleanupFns.push(() => {
       window.clearTimeout(darkReaderTimer);
@@ -13027,7 +13049,9 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
     // Dekoration gilt auf allen Seiten - auch im Kundenportal, deshalb vor der
     // Abzweigung dorthin.
-    if (settings.christmasMode && weihnachtsSaison()) enableChristmasMode();
+    // Der Schnee reicht bis Ende Januar, die Deko nur bis zum 25.12. -
+    // deshalb entscheidet die Schnee-Saison, ob ueberhaupt etwas laeuft.
+    if (settings.christmasMode && schneeSaison()) enableChristmasMode();
     else disableChristmasMode();
 
     // Pac-Man haengt am Adventskranz; ohne Minispiele bleibt das Spiel zu.
@@ -13422,6 +13446,8 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     const leinwand = document.querySelector("#zh-christmas canvas.zh-xmas-snow");
     return {
       modus: settings.christmasMode ? "an" : "aus",
+      dekoSaison: weihnachtsSaison(),
+      schneeSaison: schneeSaison(),
       sichtbar: Boolean(document.getElementById("zh-christmas")),
       // Die drei Punkte, die einen stehenden Schnee erklaeren: reduzierte
       // Bewegung im System, fehlende Flaeche, kein Takt.

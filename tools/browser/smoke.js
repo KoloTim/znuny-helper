@@ -81,7 +81,7 @@ function argumente() {
 async function entferneProfil(verzeichnis) {
   for (let versuch = 0; versuch < 10; versuch++) {
     try {
-      fs.rmSync(verzeichnis, { recursive: true, force: true });
+      try { fs.rmSync(verzeichnis, { recursive: true, force: true, maxRetries: 8, retryDelay: 400 }); } catch (fehler) { if (fehler.code !== "EPERM" && fehler.code !== "EBUSY") throw fehler; }
       return true;
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 300));

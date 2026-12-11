@@ -9,6 +9,13 @@
 
   const releases = [
     {
+      version: "1.16.0",
+      items: [
+        "Die Weihnachtsdeko endet jetzt automatisch am 25. Dezember – ab dem 26.12. ist sie weg.",
+        "Der Schnee bleibt bis Ende Januar liegen, auch ohne Deko."
+      ]
+    },
+    {
       version: "1.15.0",
       items: [
         "Strg+Enter sendet wieder – auch aus dem Schnellantwortfenster und aus dem Editor.",
