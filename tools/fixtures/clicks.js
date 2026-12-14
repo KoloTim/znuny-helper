@@ -659,6 +659,31 @@ const szenarien = [
 
 
   {
+    name: "schnee-regler",
+    seite: "agent-uebersicht",
+    beschreibung: "Schnee-Regler: Menge wirkt sofort auf der Seite",
+    einstellungen: { christmasMode: true, snowDensity: 160, snowSpeed: 160, snowSize: 140 },
+    datum: "2026-12-10T12:00:00",
+    schritte: async (w) => {
+      await w.warte(1600);
+      const lage = JSON.parse(
+        await w.evalJs(`(() => {
+          const d = document.documentElement.dataset;
+          const feld = d.zhXmasFeld || "";
+          const flocken = Number((feld.match(/^(\\d+)/) || [])[1] || 0);
+          return JSON.stringify({ flocken, regler: d.zhXmasRegler || "(keiner)", feld });
+        })()`)
+      );
+      await w.pruefe("Reglerstand steht auf der Seite", lage.regler === "160%|160%|140%", lage.regler);
+      await w.pruefe(
+        "Dichter Schnee hat mehr Flocken als der Standard (58)",
+        lage.flocken > 58,
+        `${lage.flocken} Flocken (${lage.feld})`
+      );
+    },
+  },
+
+  {
     name: "adventskranz-klick",
     seite: "agent-uebersicht",
     beschreibung: "Klick auf den groesseren Kranz startet weiterhin Pac-Man",

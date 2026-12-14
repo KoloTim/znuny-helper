@@ -429,3 +429,30 @@ footer {
 .farbe-zeile .ghost-button {
   font-size: 11.5px;
 }
+/* Schnee-Regler (Menge, Tempo, Groesse) */
+.schnee-regler {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.schnee-regler-hinweis {
+  margin: 0;
+  font-size: 11px;
+  color: #5b6672;
+}
+.schnee-regler input[type="range"] {
+  width: 100%;
+  accent-color: #2f7d4f;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.schnee-regler output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  color: #2f7d4f;
+  font-weight: 600;
+}

@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.17.0] – 2026-12-14
+
+### Added
+- **Drei Regler für den Schnee** (Popup → *Saison*):
+  | Regler | Bereich | Wirkung |
+  | --- | --- | --- |
+  | **Menge** | 40–160 % | Anzahl der Flocken |
+  | **Tempo** | 50–200 % | Fallgeschwindigkeit |
+  | **Größe** | 70–160 % | „Volumen" der Flocken (feiner Staub bis große Flocken) |
+  - 100 % ist der Standard – das Verhalten bleibt wie bisher.
+  - Änderungen wirken **sofort** auf der geöffneten Seite (kein Neuladen): Die Simulation legt die Flocken im 0,7-s-Takt neu an, sobald sich ein Regler ändert.
+  - Die Flocken-Sprites werden in der eingestellten Größe **neu vorgerendert**, damit große Flocken nicht unscharf hochskaliert werden.
+  - Girlande, Kranz und Baum bleiben unberührt; „Bewegung reduzieren" wirkt weiterhin zusätzlich.
+  - Der Reglerstand steht als `data-zh-xmas-regler` auf der Seite (Diagnose).
+
+### Tests
+- Neue Prüfungen: Einstellungen und Popup-Felder vorhanden, Werte werden begrenzt (`40,160,100,100`), Regler wirken in Aufbau und Bewegung, Neuanlegen ohne Neuladen, Reglerstand in der Diagnose.
+- Neues Szenario **`schnee-regler`**: mit 160 % Menge sind es 85 statt ~53 Flocken, Reglerstand `160%|160%|140%`.
+- 445 Prüfungen, 20 Klick-Szenarien, 7 Rauchtest-Seiten grün.
 ## [1.16.0] – 2026-12-11
 
 ### Changed

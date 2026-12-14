@@ -59,6 +59,13 @@
     quickReply: true,
     directArticleActions: true,
     christmasMode: true,
+    // Schnee-Regler in Prozent (100 = Standard):
+    //   snowDensity = Menge (Flocken pro Flaeche)
+    //   snowSpeed   = Tempo (Fallgeschwindigkeit)
+    //   snowSize    = Groesse der Flocken ("Volumen")
+    snowDensity: 100,
+    snowSpeed: 100,
+    snowSize: 100,
     minigames: true,
     pacmanDifficulty: "normal",
   };
@@ -10712,6 +10719,13 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     return stoppen;
   }
 
+  // Prozentwerte der Schnee-Regler, gegen Unsinn im Speicher abgesichert.
+  function schneeRegler(wert, min, max) {
+    const zahl = Number(wert);
+    if (!Number.isFinite(zahl)) return 100;
+    return Math.min(max, Math.max(min, Math.round(zahl)));
+  }
+
   function startChristmasSnow(canvas) {
     if (!canvas || !canvas.getContext) return () => {};
 
@@ -10720,6 +10734,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     let breite = 0;
     let hoehe = 0;
     let flocken = [];
+    let sprites = [];
     let letzteZeit = 0;
     let laeuft = false;
 
@@ -10810,7 +10825,6 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       { groesse: 11, mitAesten: true, alpha: 0.42, tempo: 0.32, anteil: 0.36, dreht: false },
       { groesse: 16, mitAesten: true, alpha: 0.68, tempo: 0.58, anteil: 0.24, dreht: true }
     ];
-    const sprites = EBENEN.map((ebene) => zeichneSchneeflocke(ebene.groesse * 2, ebene.mitAesten));
 
     const messen = () => {
       // Schnee braucht keine Retina-Aufloesung: bei 1.25 statt 2 spart die
@@ -10825,9 +10839,16 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
 
     const anlegen = () => {
+      const dichte = schneeRegler(settings.snowDensity, 40, 160) / 100;
+      const groesse = schneeRegler(settings.snowSize, 70, 160) / 100;
+      // Sprites in der eingestellten Groesse vorrendern - sonst wirkt eine
+      // grosse Flocke nur hochskaliert und unscharf.
+      sprites = EBENEN.map((ebene) => zeichneSchneeflocke(ebene.groesse * 2 * groesse, ebene.mitAesten));
+
       // Bei "Bewegung reduzieren" weniger Flocken - ruhiger, aber sichtbar.
       const grundmenge = Math.max(18, Math.min(58, Math.round(breite / 27)));
-      const gesamt = reducedMotion ? Math.max(10, Math.round(grundmenge * 0.55)) : grundmenge;
+      const mitRegler = Math.max(8, Math.round(grundmenge * dichte));
+      const gesamt = reducedMotion ? Math.max(8, Math.round(mitRegler * 0.55)) : mitRegler;
       flocken = [];
       EBENEN.forEach((ebene, index) => {
         const anzahl = Math.round(gesamt * ebene.anteil);
@@ -10836,7 +10857,7 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
             x: Math.random() * breite,
             y: Math.random() * hoehe,
             ebene: index,
-            r: ebene.groesse * (0.55 + Math.random() * 0.5),
+            r: ebene.groesse * groesse * (0.55 + Math.random() * 0.5),
             tempo: ebene.tempo * (0.7 + Math.random() * 0.6),
             drift: -0.25 + Math.random() * 0.5,
             phase: Math.random() * Math.PI * 2,
@@ -10846,11 +10867,17 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
           });
         }
       });
+
+      const wurzel = document.documentElement;
+      if (wurzel) {
+        wurzel.dataset.zhXmasRegler = `${schneeRegler(settings.snowDensity, 40, 160)}%|${schneeRegler(settings.snowSpeed, 50, 200)}%|${schneeRegler(settings.snowSize, 70, 160)}%`;
+      }
     };
 
     const zeichnen = (zeit) => {
       // "Bewegung reduzieren" heisst hier: langsamer, nicht stillstand.
-      const tempoFaktor = reducedMotion ? 0.4 : 1;
+      const tempoFaktor =
+        (reducedMotion ? 0.4 : 1) * (schneeRegler(settings.snowSpeed, 50, 200) / 100);
       const schritt = (letzteZeit ? Math.min(60, zeit - letzteZeit) / 16.67 : 1) * tempoFaktor;
       letzteZeit = zeit;
 
@@ -10982,8 +11009,19 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     window.addEventListener("pointerleave", zeigerWeg);
     document.addEventListener("mouseleave", zeigerWeg);
 
+    // Regler im Popup aendern die Szene sofort: neuer Stand -> Flocken neu
+    // anlegen. Kein Neuladen der Seite noetig.
+    let reglerStand = "";
+    const reglerTakt = window.setInterval(() => {
+      const stand = `${settings.snowDensity}|${settings.snowSpeed}|${settings.snowSize}`;
+      if (stand === reglerStand) return;
+      reglerStand = stand;
+      anlegen();
+    }, 700);
+
     return () => {
       anhalten();
+      window.clearInterval(reglerTakt);
       window.clearInterval(puls);
       zeigerBindungen.forEach((abmelden) => {
         try {

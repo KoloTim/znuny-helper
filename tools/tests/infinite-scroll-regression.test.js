@@ -629,7 +629,7 @@ check("Jedes Feld im Popup ist eine bekannte Einstellung",
   htmlNames.filter((name) => !popupKeys.includes(name)), []);
 check("Popup und Content-Script kennen dieselben Einstellungen", popupKeys, contentKeys);
 check("Werte-Einstellungen sind bekannt und haben Felder im Popup",
-  werteKeys.join(","), "pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets");
+  werteKeys.join(","), "pacmanDifficulty,pendingDateDefaultDays,pendingDatePresets,snowDensity,snowSize,snowSpeed");
 check("Schwierigkeit als Auswahlfeld im Popup",
   popupHtml.includes('id="pacmanDifficulty"') &&
     popupHtml.includes('value="leicht"') &&
@@ -1830,6 +1830,30 @@ check("Keine Deko ab 26. Dezember", saison(new Date("2026-12-26T12:00:00")), fal
 check("Keine Deko im Januar", saison(new Date("2027-01-10T12:00:00")), false);
 check("Keine Deko im Juli", saison(new Date("2027-07-10T12:00:00")), false);
 
+check("Schnee-Regler: Menge, Tempo, Groesse sind Einstellungen",
+  source.includes("snowDensity: 100") &&
+    source.includes("snowSpeed: 100") &&
+    source.includes("snowSize: 100") &&
+    popupHtml.includes('name="snowDensity"') &&
+    popupHtml.includes('name="snowSpeed"') &&
+    popupHtml.includes('name="snowSize"'),
+  true);
+{
+  const regler = new Function(`${extractDeclaration("schneeRegler")}; return schneeRegler;`)();
+  check("Schnee-Regler: Werte werden begrenzt",
+    [regler(0, 40, 160), regler(999, 40, 160), regler("quatsch", 40, 160), regler(100, 40, 160)].join(","),
+    "40,160,100,100");
+}
+check("Schnee-Regler wirken in der Simulation",
+  source.includes("const dichte = schneeRegler(settings.snowDensity, 40, 160) / 100;") &&
+    source.includes("const groesse = schneeRegler(settings.snowSize, 70, 160) / 100;") &&
+    source.includes("schneeRegler(settings.snowSpeed, 50, 200) / 100"),
+  true);
+check("Schnee-Regler wirken ohne Neuladen",
+  source.includes("const reglerTakt = window.setInterval(") && source.includes("anlegen();"),
+  true);
+check("Schnee-Regler stehen in der Diagnose", source.includes("zhXmasRegler"), true);
+
 // Der Schnee bleibt laenger als die Deko: bis einschliesslich 31. Januar.
 const schnee = new Function(`${extractDeclaration("schneeSaison")}; return schneeSaison;`)();
 check("Schnee in der Saison (November)", schnee(new Date("2026-11-16T12:00:00")), true);
@@ -1944,7 +1968,7 @@ check("Schnee startet sich selbst, wenn der Tab sichtbar wird",
 check("Reduzierte Bewegung laesst den Schnee laufen statt einzufrieren",
   !source.includes("stillZeichnen") &&
     /const gesamt = reducedMotion \?/.test(source) &&
-    /const tempoFaktor = reducedMotion \? 0\.4 : 1/.test(source),
+    /const tempoFaktor =\s*\n?\s*\(reducedMotion \? 0\.4 : 1\)/.test(source),
   true);
 check("Deko-Zustand steht im Diagnosebericht",
   source.includes("function diagnoseDeko") && source.includes("deko: diagnoseDeko()"),

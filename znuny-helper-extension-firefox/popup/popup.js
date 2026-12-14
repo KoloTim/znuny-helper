@@ -22,6 +22,9 @@
     quickReply: true,
     directArticleActions: true,
     christmasMode: true,
+    snowDensity: 100,
+    snowSpeed: 100,
+    snowSize: 100,
     minigames: true,
     pacmanDifficulty: "normal",
   };
@@ -130,11 +133,34 @@
     settings.pendingDatePresets = parsePendingPresets(pendingPresetsInput.value);
     settings.pendingDateDefaultDays = parsePendingDefaultDays(pendingDefaultInput.value);
     settings.pacmanDifficulty = lesePacmanStufe(form.elements.pacmanDifficulty?.value);
+    settings.snowDensity = leseProzent(form.elements.snowDensity?.value, 40, 160, 100);
+    settings.snowSpeed = leseProzent(form.elements.snowSpeed?.value, 50, 200, 100);
+    settings.snowSize = leseProzent(form.elements.snowSize?.value, 70, 160, 100);
     return settings;
   }
 
   function lesePacmanStufe(wert) {
     return PACMAN_STUFEN.includes(wert) ? wert : DEFAULT_SETTINGS.pacmanDifficulty;
+  }
+
+  // Prozentwert eines Reglers, gegen Unsinn abgesichert.
+  function leseProzent(wert, min, max, standard) {
+    const zahl = Number(wert);
+    if (!Number.isFinite(zahl)) return standard;
+    return Math.min(max, Math.max(min, Math.round(zahl)));
+  }
+
+  function zeigeReglerWerte(settings) {
+    [
+      ["snowDensity", settings.snowDensity],
+      ["snowSpeed", settings.snowSpeed],
+      ["snowSize", settings.snowSize]
+    ].forEach(([id, wert]) => {
+      const feld = document.getElementById(id);
+      const anzeige = document.getElementById(id + "Wert");
+      if (feld) feld.value = String(wert);
+      if (anzeige) anzeige.textContent = `${wert} %`;
+    });
   }
 
   function writeForm(settings) {
@@ -145,6 +171,8 @@
         form.elements[key].checked = Boolean(value);
       }
     });
+
+    zeigeReglerWerte(settings);
 
     if (form.elements.pacmanDifficulty) {
       form.elements.pacmanDifficulty.value = lesePacmanStufe(settings.pacmanDifficulty);
@@ -562,6 +590,13 @@
       updatePendingPresetState();
       aktualisiereMaster();
       save();
+    });
+    // Regler zeigen ihren Wert waehrend des Ziehens an.
+    form.addEventListener("input", (event) => {
+      const feld = event.target;
+      if (!feld || feld.type !== "range") return;
+      const anzeige = document.getElementById(feld.id + "Wert");
+      if (anzeige) anzeige.textContent = `${feld.value} %`;
     });
 
     const storedSound = await storageGet({ [TICKET_SOUND_CONFIG_KEY]: ticketSoundConfig });

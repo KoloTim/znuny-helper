@@ -221,6 +221,31 @@
               <small>Schnee, Girlande, Adventskranz (Kerzen nach Datum), Tannenbaum und Schlitten – vom <b>1. November bis 25. Dezember</b>. Rein lokal; nur Baum und Kranz reagieren auf Klicks (Minispiele), alles andere ist reine Optik. Sind im System die Animationseffekte abgeschaltet („Bewegung reduzieren"), läuft der Schnee ruhiger statt gar nicht. Warum er auf einem Rechner nicht läuft, steht im Bericht unter <b>Hilfe und Diagnose</b>.</small>
             </span>
           </label>
+
+          <div class="schnee-regler" id="schneeRegler" aria-label="Schnee einstellen">
+            <p class="schnee-regler-hinweis">
+              Nur der Schnee – Girlande, Kranz und Baum bleiben davon unberührt. Wirkt sofort auf
+              der geöffneten Seite.
+            </p>
+
+            <div class="field-settings">
+              <label for="snowDensity">Menge <output id="snowDensityWert">100 %</output></label>
+              <input type="range" id="snowDensity" name="snowDensity" min="40" max="160" step="10" value="100">
+              <small>Wie viele Flocken fallen – von „leicht" bis „dicht".</small>
+            </div>
+
+            <div class="field-settings">
+              <label for="snowSpeed">Tempo <output id="snowSpeedWert">100 %</output></label>
+              <input type="range" id="snowSpeed" name="snowSpeed" min="50" max="200" step="10" value="100">
+              <small>Fallgeschwindigkeit. Sanft rieseln oder zügig fallen.</small>
+            </div>
+
+            <div class="field-settings">
+              <label for="snowSize">Größe <output id="snowSizeWert">100 %</output></label>
+              <input type="range" id="snowSize" name="snowSize" min="70" max="160" step="10" value="100">
+              <small>„Volumen" der Flocken: feiner Staub oder große Flocken.</small>
+            </div>
+          </div>
         </section>
 
         <section class="bubble">

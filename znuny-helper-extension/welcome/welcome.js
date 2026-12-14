@@ -9,6 +9,14 @@
 
   const releases = [
     {
+      version: "1.17.0",
+      items: [
+        "Drei Regler für den Schnee im Popup unter „Saison“: Menge, Tempo und Größe der Flocken.",
+        "Änderungen wirken sofort auf der geöffneten Seite – ohne Neuladen.",
+        "Die Weihnachtsdeko endet am 25. Dezember, der Schnee bleibt bis Ende Januar."
+      ]
+    },
+    {
       version: "1.16.0",
       items: [
         "Die Weihnachtsdeko endet jetzt automatisch am 25. Dezember – ab dem 26.12. ist sie weg.",
