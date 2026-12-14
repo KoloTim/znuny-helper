@@ -9,6 +9,14 @@
 
   const releases = [
     {
+      version: "1.17.1",
+      items: [
+        "Die Schnee-Regler gehen jetzt deutlich weiter: Menge 25–400 %, Tempo 25–600 %, Größe 50–400 %.",
+        "Auf Anschlag ist es ein echter Schneesturm – gedeckelt bei 420 Flocken, damit nichts ruckelt.",
+        "Feinere Stufen: 5 % statt 10 %."
+      ]
+    },
+    {
       version: "1.17.0",
       items: [
         "Drei Regler für den Schnee im Popup unter „Saison“: Menge, Tempo und Größe der Flocken.",

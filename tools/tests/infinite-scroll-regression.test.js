@@ -1841,14 +1841,26 @@ check("Schnee-Regler: Menge, Tempo, Groesse sind Einstellungen",
 {
   const regler = new Function(`${extractDeclaration("schneeRegler")}; return schneeRegler;`)();
   check("Schnee-Regler: Werte werden begrenzt",
-    [regler(0, 40, 160), regler(999, 40, 160), regler("quatsch", 40, 160), regler(100, 40, 160)].join(","),
-    "40,160,100,100");
+    [regler(0, 25, 400), regler(999, 25, 400), regler("quatsch", 25, 400), regler(100, 25, 400)].join(","),
+    "25,400,100,100");
 }
 check("Schnee-Regler wirken in der Simulation",
-  source.includes("const dichte = schneeRegler(settings.snowDensity, 40, 160) / 100;") &&
-    source.includes("const groesse = schneeRegler(settings.snowSize, 70, 160) / 100;") &&
-    source.includes("schneeRegler(settings.snowSpeed, 50, 200) / 100"),
+  source.includes("const dichte = schneeRegler(settings.snowDensity, 25, 400) / 100;") &&
+    source.includes("const groesse = schneeRegler(settings.snowSize, 50, 400) / 100;") &&
+    source.includes("schneeRegler(settings.snowSpeed, 25, 600) / 100"),
   true);
+check("Schnee-Regler: Extremwerte bleiben im Rahmen",
+  source.includes("schneeRegler(settings.snowDensity, 25, 400)") &&
+    source.includes("schneeRegler(settings.snowSpeed, 25, 600)") &&
+    source.includes("schneeRegler(settings.snowSize, 50, 400)") &&
+    popupHtml.includes('id="snowDensity" name="snowDensity" min="25" max="400"') &&
+    popupHtml.includes('id="snowSpeed" name="snowSpeed" min="25" max="600"') &&
+    popupHtml.includes('id="snowSize" name="snowSize" min="50" max="400"'),
+  true);
+check("Schnee-Regler: Flockenzahl ist bei 420 gedeckelt",
+  source.includes("Math.min(420, Math.round(grundmenge * dichte))"),
+  true);
+
 check("Schnee-Regler wirken ohne Neuladen",
   source.includes("const reglerTakt = window.setInterval(") && source.includes("anlegen();"),
   true);

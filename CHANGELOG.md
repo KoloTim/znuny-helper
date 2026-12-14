@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.17.1] – 2026-12-14
+
+### Changed
+- **Weitere Regler-Bereiche** – „alles" auf Anschlag möglich:
+
+  | Regler | vorher | jetzt |
+  | --- | --- | --- |
+  | **Menge** | 40–160 % | **25–400 %** |
+  | **Tempo** | 50–200 % | **25–600 %** |
+  | **Größe** | 70–160 % | **50–400 %** |
+
+  - Bei 400 % Menge und Tempo ist es ein echter Schneesturm (im Test 212 Flocken statt ~53).
+  - **Sicherheitsdeckel 420 Flocken**: mehr bringt optisch nichts und würde die Bildrate auf schwachen Rechnern drücken.
+  - Regler-Schrittweite jetzt 5 % statt 10 % für feinere Einstellung.
+
+### Tests
+- Grenzen und Popup-Felder auf 25–400 / 25–600 / 50–400 geprüft, Deckel geprüft.
+- Neues Szenario **`schnee-sturm`** (400/600/400): Reglerstand `400%|600%|400%`, 212 Flocken, läuft.
+- 447 Prüfungen, 21 Klick-Szenarien, 7 Rauchtest-Seiten grün.
 ## [1.17.0] – 2026-12-14
 
 ### Added

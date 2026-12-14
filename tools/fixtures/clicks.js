@@ -659,6 +659,32 @@ const szenarien = [
 
 
   {
+    name: "schnee-sturm",
+    seite: "agent-uebersicht",
+    beschreibung: "Schnee am Anschlag: 400 % Menge, 600 % Tempo, 400 % Groesse",
+    einstellungen: { christmasMode: true, snowDensity: 400, snowSpeed: 600, snowSize: 400 },
+    datum: "2026-12-10T12:00:00",
+    schritte: async (w) => {
+      await w.warte(1800);
+      const lage = JSON.parse(
+        await w.evalJs(`(() => {
+          const d = document.documentElement.dataset;
+          const feld = d.zhXmasFeld || "";
+          const flocken = Number((feld.match(/^(\\d+)/) || [])[1] || 0);
+          return JSON.stringify({ flocken, regler: d.zhXmasRegler || "(keiner)", feld });
+        })()`)
+      );
+      await w.pruefe("Extremwerte stehen auf der Seite", lage.regler === "400%|600%|400%", lage.regler);
+      await w.pruefe(
+        "Sturm hat deutlich mehr Flocken als der Standard (58)",
+        lage.flocken > 150,
+        `${lage.flocken} Flocken (${lage.feld})`
+      );
+      await w.pruefe("Schnee laeuft", /laeuft/.test(lage.feld), lage.feld);
+    },
+  },
+
+  {
     name: "schnee-regler",
     seite: "agent-uebersicht",
     beschreibung: "Schnee-Regler: Menge wirkt sofort auf der Seite",

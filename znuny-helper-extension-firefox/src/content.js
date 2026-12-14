@@ -63,6 +63,7 @@
     //   snowDensity = Menge (Flocken pro Flaeche)
     //   snowSpeed   = Tempo (Fallgeschwindigkeit)
     //   snowSize    = Groesse der Flocken ("Volumen")
+    // Bereiche bewusst weit: von fast nichts bis Schneesturm.
     snowDensity: 100,
     snowSpeed: 100,
     snowSize: 100,
@@ -10839,15 +10840,17 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     };
 
     const anlegen = () => {
-      const dichte = schneeRegler(settings.snowDensity, 40, 160) / 100;
-      const groesse = schneeRegler(settings.snowSize, 70, 160) / 100;
+      const dichte = schneeRegler(settings.snowDensity, 25, 400) / 100;
+      const groesse = schneeRegler(settings.snowSize, 50, 400) / 100;
       // Sprites in der eingestellten Groesse vorrendern - sonst wirkt eine
       // grosse Flocke nur hochskaliert und unscharf.
       sprites = EBENEN.map((ebene) => zeichneSchneeflocke(ebene.groesse * 2 * groesse, ebene.mitAesten));
 
       // Bei "Bewegung reduzieren" weniger Flocken - ruhiger, aber sichtbar.
       const grundmenge = Math.max(18, Math.min(58, Math.round(breite / 27)));
-      const mitRegler = Math.max(8, Math.round(grundmenge * dichte));
+      // Deckel: 420 Flocken reichen fuer einen dichten Sturm und halten die
+      // Bildrate auch auf schwachen Rechnern. Mehr bringt optisch nichts.
+      const mitRegler = Math.max(6, Math.min(420, Math.round(grundmenge * dichte)));
       const gesamt = reducedMotion ? Math.max(8, Math.round(mitRegler * 0.55)) : mitRegler;
       flocken = [];
       EBENEN.forEach((ebene, index) => {
@@ -10870,14 +10873,14 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
       const wurzel = document.documentElement;
       if (wurzel) {
-        wurzel.dataset.zhXmasRegler = `${schneeRegler(settings.snowDensity, 40, 160)}%|${schneeRegler(settings.snowSpeed, 50, 200)}%|${schneeRegler(settings.snowSize, 70, 160)}%`;
+        wurzel.dataset.zhXmasRegler = `${schneeRegler(settings.snowDensity, 25, 400)}%|${schneeRegler(settings.snowSpeed, 25, 600)}%|${schneeRegler(settings.snowSize, 50, 400)}%`;
       }
     };
 
     const zeichnen = (zeit) => {
       // "Bewegung reduzieren" heisst hier: langsamer, nicht stillstand.
       const tempoFaktor =
-        (reducedMotion ? 0.4 : 1) * (schneeRegler(settings.snowSpeed, 50, 200) / 100);
+        (reducedMotion ? 0.4 : 1) * (schneeRegler(settings.snowSpeed, 25, 600) / 100);
       const schritt = (letzteZeit ? Math.min(60, zeit - letzteZeit) / 16.67 : 1) * tempoFaktor;
       letzteZeit = zeit;
 

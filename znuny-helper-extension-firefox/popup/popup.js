@@ -133,9 +133,9 @@
     settings.pendingDatePresets = parsePendingPresets(pendingPresetsInput.value);
     settings.pendingDateDefaultDays = parsePendingDefaultDays(pendingDefaultInput.value);
     settings.pacmanDifficulty = lesePacmanStufe(form.elements.pacmanDifficulty?.value);
-    settings.snowDensity = leseProzent(form.elements.snowDensity?.value, 40, 160, 100);
-    settings.snowSpeed = leseProzent(form.elements.snowSpeed?.value, 50, 200, 100);
-    settings.snowSize = leseProzent(form.elements.snowSize?.value, 70, 160, 100);
+    settings.snowDensity = leseProzent(form.elements.snowDensity?.value, 25, 400, 100);
+    settings.snowSpeed = leseProzent(form.elements.snowSpeed?.value, 25, 600, 100);
+    settings.snowSize = leseProzent(form.elements.snowSize?.value, 50, 400, 100);
     return settings;
   }
 
