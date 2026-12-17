@@ -9,6 +9,13 @@
 
   const releases = [
     {
+      version: "1.17.2",
+      items: [
+        "Suche: In Firefox verschwand beim Tippen der Cursor in den Suchfeldern – behoben (der Suchaufbau verschob die Felder im DOM).",
+        "Infinite Scroll auf „Ansicht nach Status“: nächste Seite wird jetzt direkt über den Pager-Bereich bestimmt (StartHit=36 statt StartHit=1)."
+      ]
+    },
+    {
       version: "1.17.1",
       items: [
         "Die Schnee-Regler gehen jetzt deutlich weiter: Menge 25–400 %, Tempo 25–600 %, Größe 50–400 %.",

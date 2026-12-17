@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen am Znuny Helper werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.17.2] – 2026-12-17
+
+### Fixed
+- **Suche: Cursor verschwand beim Tippen (Firefox, gemeldet mit abgeschalteter Alternative).** Gemeldet wurde: „in Firefox verschwindet beim Tippen in die Suchfelder der blinkende Cursor, man kann nicht tippen – nur mit ausgeschalteter Ticketnummer-Suche tritt das nicht auf."
+  - **Ursache:** Der Suchaufbau prüfte bei jedem Durchlauf, ob `#zh-search-history-block` existiert – `getOrCreateSearchHistoryBlock()` **entfernt dieses Element aber immer**. Die Abkürzung „schon aufgebaut, nichts zu tun" war damit tot: Jede DOM-Änderung (Suchverlauf, Vorschläge, Tippen) baute das Formular komplett neu, und dabei wurden die Eingabefelder per `appendChild` im DOM **verschoben**. Firefox verliert beim Verschieben eines Eingabefelds Fokus und Cursor; Chrome nicht – deshalb fiel es nur dort auf.
+  - **Korrektur:** Der Früh-Ausstieg prüft jetzt, ob der Block und **beide Zeilen** (`zh-fulltext-row`, `zh-ticketnumber-row`) stehen. Zeilen und Felder werden nur noch eingehängt, wenn sie nicht schon dort hängen (`parentElement !== …`).
+  - **Zusätzlich:** Der Fokus wird nur noch gesetzt, wenn der Nutzer nicht gerade in einem Eingabefeld tippt – ein Fokusklau kann den Cursor nicht mehr wegnehmen.
+- **Infinite Scroll auf `AgentTicketStatusView`:** Stand kein `StartHit` in der Adresse, war der erste Kandidat `StartHit=1` – dieselbe Seite. Die Grenze wird jetzt aus dem Pager-Bereich gelesen (`1-35 von 554` → weiter bei 36), sodass gleich die richtige Folgeseite probiert wird.
+
+### Tests
+- Neues Szenario **`suche-tippen-bleibt`**: tippen in `#Fulltext` bei ausgelösten DOM-Änderungen, Fokus und Wert müssen bleiben. Es zählt zusätzlich **Knotenbewegungen** in der Suchzeile – die Gegenprobe ohne Korrektur ergab **10**, mit Korrektur **0**. Der reine Fokus-Test war in Chromium auch ohne Korrektur grün (Firefox-spezifisch), deshalb misst er jetzt den Mechanismus.
+- Neue Prüfungen: Früh-Ausstieg ohne `historyBlockPresent`, Einhängen nur bei Bedarf, Fokus-Schutz, StartHit-Grenze aus dem Pager.
+- 451 Prüfungen, 22 Klick-Szenarien, 7 Rauchtest-Seiten grün.
 ## [1.17.1] – 2026-12-14
 
 ### Changed

@@ -2076,6 +2076,23 @@ check("keine Markierungen am fremden Dokument",
     source.includes("quickReplyChangeBoundDocuments = new WeakSet()")
   ),
   true);
+check("Suchformular: Eingabefelder werden nicht verschoben",
+  source.includes("if (control.parentElement !== row) row.appendChild(control);") &&
+    source.includes("if (row.parentElement !== primaryBlock) primaryBlock.appendChild(row);"),
+  true);
+check("Suchformular: Frueh-Ausstieg haengt nicht am immer entfernten History-Block",
+  source.includes("const zeilenPresent =") &&
+    source.includes('Boolean(document.getElementById("zh-ticketnumber-row"))') &&
+    !extractDeclaration("fixTicketNumberSearch").includes("historyBlockPresent"),
+  true);
+check("Suchformular: Fokus wird beim Tippen nicht gestohlen",
+  source.includes("const tippt =") && source.includes("if (tippt) return;"),
+  true);
+check("StartHit: Grenze aus dem Pager-Bereich statt StartHit=1",
+  source.includes('match(/(\\d+)\\s*-\\s*(\\d+)\\s*(?:von|of)/i)') &&
+    source.includes("grenze = treffer ? Number(treffer[2]) : 0;"),
+  true);
+
 check("Strg+Enter greift im Schnellantwort-Rahmen",
   Boolean(
     extractDeclaration("bindQuickReplyKeyboardShortcut").includes("bindSubmitShortcutToDocument(doc)") &&

@@ -2606,10 +2606,18 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
       // Znuny rebuilds the dialog through AJAX (for instance when the filter selection
       // changes) and wipes the added rows with it. The marker on the form survives that,
       // so the form would never be rebuilt - check the UI and enhance again if it is gone.
+      // WICHTIG: Der fruehere Vergleich mit #zh-search-history-block war immer
+      // falsch - getOrCreateSearchHistoryBlock() entfernt dieses Element. Folge:
+      // Jede DOM-Aenderung (auch Tippen) baute das Formular komplett neu, wobei
+      // die Eingabefelder im DOM verschoben wurden. Firefox verliert dabei Fokus
+      // und blinkenden Cursor - man konnte in den Suchfeldern nicht mehr tippen.
+      // Massgeblich ist jetzt, ob der Block und BEIDE Zeilen noch stehen.
       const primaryBlockPresent = document.getElementById("zh-search-primary-fields");
-      const historyBlockPresent = document.getElementById("zh-search-history-block");
+      const zeilenPresent =
+        Boolean(document.getElementById("zh-fulltext-row")) &&
+        Boolean(document.getElementById("zh-ticketnumber-row"));
 
-      if (primaryBlockPresent && historyBlockPresent) return;
+      if (primaryBlockPresent && zeilenPresent) return;
 
       delete form.dataset.zhSearchEnhanced;
     }
@@ -2662,6 +2670,15 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     if (fulltextControl && fulltextControl.dataset.zhFocused !== "1") {
       fulltextControl.dataset.zhFocused = "1";
       window.setTimeout(() => {
+        // Nicht in ein Feld greifen, in dem gerade getippt wird. In Firefox
+        // verschwand sonst beim Tippen der Cursor.
+        const aktiv = document.activeElement;
+        const tippt =
+          Boolean(aktiv) &&
+          aktiv !== document.body &&
+          aktiv !== document.documentElement &&
+          (aktiv.matches?.("input, textarea, select, [contenteditable='true']") || aktiv.isContentEditable === true);
+        if (tippt) return;
         fulltextControl.focus();
         if (typeof fulltextControl.select === "function") {
           fulltextControl.select();
@@ -3943,8 +3960,11 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
 
     control.placeholder = placeholder || "";
     control.classList.add("zh-search-primary-input");
-    row.appendChild(control);
-    primaryBlock.appendChild(row);
+    // Nur haengen, wenn es nicht schon dort haengt: appendChild verschiebt ein
+    // vorhandenes Element, und ein verschobenes Eingabefeld verliert in Firefox
+    // den Fokus (Cursor weg).
+    if (control.parentElement !== row) row.appendChild(control);
+    if (row.parentElement !== primaryBlock) primaryBlock.appendChild(row);
 
     if (sourceRow && sourceRow !== row && !sourceRow.closest("#zh-search-primary-fields")) {
       sourceRow.classList.add("zh-search-hidden-scaffold");
@@ -7526,7 +7546,20 @@ ${tableHtml || "<p>Keine lesbaren Tabelleninhalte gefunden.</p>"}
     const aktuell = getStartHitFromUrl(currentUrl);
     const eintraege = pagerStartHits(doc);
     if (!eintraege.length) return "";
-    const kandidat = eintraege.find((eintrag) => eintrag.hit > aktuell);
+
+    // Steht kein StartHit in der Adresse (z. B. Action=AgentTicketStatusView),
+    // waere der kleinste Start > 0 die StartHit=1 - also DIESELBE Seite. Der
+    // Pager-Text nennt den Bereich ("1-35 von 554"); daraus den naechsten Start
+    // ableiten, damit gleich die richtige Folgeseite probiert wird.
+    let grenze = aktuell;
+    if (grenze <= 0) {
+      const pager = doc.querySelector(".Pagination, .OverviewActions");
+      const text = pager ? getElementText(pager) : "";
+      const treffer = String(text).match(/(\d+)\s*-\s*(\d+)\s*(?:von|of)/i);
+      grenze = treffer ? Number(treffer[2]) : 0;
+    }
+
+    const kandidat = eintraege.find((eintrag) => eintrag.hit > grenze);
     if (!kandidat) return "";
     // Nur uebernehmen, wenn die Adresse sonst gleich bleibt (gleiche Ansicht).
     if (normalizeListUrl(kandidat.url) === normalizeListUrl(currentUrl)) return "";

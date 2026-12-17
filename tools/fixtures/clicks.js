@@ -227,6 +227,89 @@ const szenarien = [
   },
 
   {
+    name: "suche-tippen-bleibt",
+    seite: "agent-suche",
+    beschreibung: "Tippen in Suchfeldern: Fokus und Cursor bleiben (Firefox-Bug)",
+    einstellungen: { ticketNumberSearch: true },
+    schritte: async (w) => {
+      await w.erwarte("#zh-search-primary-fields", "Suchblock vorhanden");
+
+      // Mechanismus messen: Wird das Eingabefeld waehrend des Tippens im DOM
+      // verschoben/neu eingehaengt? Genau das kostet in Firefox Fokus und
+      // Cursor. In Chrome faellt es nicht auf - deshalb zaehlen wir die
+      // direkten Kind-Aenderungen der Zeile und des Suchblocks.
+      await w.evalJs(`(() => {
+        window.__zhUmzug = 0;
+        const ziel = [document.getElementById("zh-fulltext-row"), document.getElementById("zh-search-primary-fields")];
+        ziel.forEach((knoten) => {
+          if (!knoten) return;
+          new MutationObserver((eintraege) => {
+            eintraege.forEach((eintrag) => {
+              if (eintrag.type === "childList") window.__zhUmzug += eintrag.addedNodes.length + eintrag.removedNodes.length;
+            });
+          }).observe(knoten, { childList: true });
+        });
+      })()`);
+
+      await w.klick("#Fulltext");
+      await w.warte(150);
+      await w.tippe("#Fulltext", "Drucker");
+      // Die echte Seite aendert waehrend des Tippens laufend das DOM (Suchverlauf,
+      // Vorschlaege). Das hier ausloesen: Ohne die Korrektur baute der Scan das
+      // Formular dann neu und verschob die Felder - in Firefox weg mit dem Cursor.
+      await w.evalJs(`(() => {
+        for (let i = 0; i < 6; i += 1) {
+          window.setTimeout(() => {
+            const dummy = document.createElement("div");
+            dummy.style.display = "none";
+            document.body.appendChild(dummy);
+          }, i * 120);
+        }
+      })()`);
+
+      // Tippen loest DOM-Aenderungen aus (Suchverlauf). Der Aufbau darf das
+      // Feld dabei nicht im DOM verschieben und den Fokus nicht klauen.
+      await w.warte(1200);
+
+      const lage = JSON.parse(
+        await w.evalJs(`(() => {
+          const feld = document.getElementById("Fulltext");
+          const aktiv = document.activeElement;
+          const zeile = document.getElementById("zh-fulltext-row");
+          return JSON.stringify({
+            wert: feld ? feld.value : "(kein Feld)",
+            fokusImFeld: Boolean(feld) && aktiv === feld,
+            feldInZeile: Boolean(feld && zeile && zeile.contains(feld)),
+            aktivTag: aktiv ? aktiv.tagName : "",
+            feldId: feld ? feld.id : ""
+          });
+        })()`)
+      );
+
+      await w.pruefe("Getippter Text steht im Feld", lage.wert === "Drucker", lage.wert);
+      await w.pruefe(
+        "Fokus bleibt im Suchfeld",
+        lage.fokusImFeld === true,
+        `aktiv: ${lage.aktivTag} / Feld: ${lage.feldId}`
+      );
+      await w.pruefe("Feld steckt in der eigenen Zeile", lage.feldInZeile === true, String(lage.feldInZeile));
+
+      const umzuege = Number(await w.evalJs("window.__zhUmzug || 0"));
+      await w.pruefe(
+        "Feld wurde beim Tippen nicht im DOM verschoben",
+        umzuege === 0,
+        `${umzuege} Knotenbewegungen`
+      );
+
+      // Zweite Runde: nach weiteren Aenderungen weiter tippen koennen.
+      await w.tippe("#Fulltext", " Test");
+      await w.warte(500);
+      const wert = await w.evalJs('document.getElementById("Fulltext").value');
+      await w.pruefe("Weitertippen funktioniert", wert === "Drucker Test", wert);
+    },
+  },
+
+  {
     name: "standardwerte",
     seite: "agent-uebersicht",
     beschreibung: "Standardwerte nach der Installation: Kategorien aus, Schnellantwort an",
